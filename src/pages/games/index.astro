@@ -1,0 +1,76 @@
+---
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { GAMES } from '../../data/vocab';
+import { breadcrumbLd } from '../../lib/seo';
+
+const crumbs = [
+  { name: 'Home', href: '/' },
+  { name: 'Games', href: '/games/' },
+];
+
+const coreSlugs = new Set(['hanzi-match', 'hanzi-guess', 'tone-challenge', 'hsk-sprint']);
+const coreGames = GAMES.filter((g) => coreSlugs.has(g.slug));
+const moreGames = GAMES.filter((g) => !coreSlugs.has(g.slug));
+---
+
+<Base
+  title="Free Chinese Learning Games (HSK 1–5): Hanzi, Pinyin, Tones & Idioms"
+  description="Play six free browser games designed for English-speaking Chinese learners: Hanzi-Pinyin Match, Hanzi Guess, Tone Challenge, HSK Sprint, plus Idiom Fill and Idiom Chain."
+  jsonLd={breadcrumbLd(crumbs)}
+>
+  <Breadcrumbs items={crumbs} />
+  <h1>Chinese learning games</h1>
+  <p class="lead">
+    Short, browser-based Mandarin practice games built around HSK 1–5 vocabulary, character recognition, tones and confusable words. Every game
+    works without a Chinese keyboard or account, and includes clickable 新华字典 character definitions below the board.
+  </p>
+
+  <h2>Character &amp; HSK games</h2>
+  <div class="cards">
+    {
+      coreGames.map((g) => (
+        <a class="card" href={`/games/${g.slug}/`}>
+          <span class="card-title">{g.name}</span>
+          <span class="card-py zh" lang="zh-CN">
+            {g.zh}
+          </span>
+          <span class="card-gloss">{g.tagline}</span>
+          <span class="card-meta">
+            <span class="tag">{g.level}</span>
+            <span class="tag tag-soft">{g.skill}</span>
+          </span>
+        </a>
+      ))
+    }
+  </div>
+
+  <h2>More games (idioms &amp; culture)</h2>
+  <div class="cards">
+    {
+      moreGames.map((g) => (
+        <a class="card" href={`/games/${g.slug}/`}>
+          <span class="card-title">{g.name}</span>
+          <span class="card-py zh" lang="zh-CN">
+            {g.zh}
+          </span>
+          <span class="card-gloss">{g.tagline}</span>
+          <span class="card-meta">
+            <span class="tag">{g.level}</span>
+            <span class="tag tag-soft">{g.skill}</span>
+          </span>
+        </a>
+      ))
+    }
+  </div>
+
+  <section class="prose" style="margin-top:2em">
+    <h2>How to use these games effectively</h2>
+    <ul>
+      <li><strong>Start with Hanzi–Pinyin Match and Hanzi Guess</strong> to connect character shapes with pronunciation and meaning across HSK 1–5.</li>
+      <li><strong>Spend 3 minutes on Tone Challenge</strong> each day — training your ear on minimal pairs like 买 (mǎi) vs 卖 (mài) pays off quickly.</li>
+      <li><strong>Test yourself in HSK Level Sprint</strong>, which mixes HSK 1–5 vocabulary with our <a href="/#all-pairs">confusable word pairs</a> such as 再/又 and 了/过.</li>
+      <li><strong>Explore More Games (Idiom Fill &amp; Idiom Chain)</strong> once you’re comfortable with basic characters and want to learn classic four-character chéngyǔ.</li>
+    </ul>
+  </section>
+</Base>

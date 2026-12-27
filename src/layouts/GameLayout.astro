@@ -1,0 +1,98 @@
+---
+import Base from './Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import AdSlot from '../components/AdSlot.astro';
+import { abs, breadcrumbLd, organizationLd } from '../lib/seo';
+import { GAMES } from '../data/vocab';
+import { SITE } from '../site.config';
+
+interface Props {
+  slug: string;
+  title: string;
+  seoTitle: string;
+  description: string;
+  zhName: string;
+  level: string;
+  skill: string;
+}
+
+const { slug, title, seoTitle, description, zhName, level, skill } = Astro.props;
+const url = `/games/${slug}/`;
+const crumbs = [
+  { name: 'Home', href: '/' },
+  { name: 'Games', href: '/games/' },
+  { name: title, href: url },
+];
+
+const otherGames = GAMES.filter((g) => g.slug !== slug);
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: seoTitle,
+    description,
+    url: abs(url),
+    applicationCategory: 'EducationalApplication',
+    operatingSystem: 'All',
+    inLanguage: 'en',
+    isAccessibleForFree: true,
+    publisher: organizationLd,
+    educationalLevel: level,
+  },
+  breadcrumbLd(crumbs),
+];
+---
+
+<Base title={seoTitle} description={description} jsonLd={jsonLd}>
+  <article class="game-page">
+    <Breadcrumbs items={crumbs} />
+    <header class="game-head">
+      <h1>
+        {title} <span class="zh muted" lang="zh-CN">({zhName})</span>
+      </h1>
+      <p class="meta muted">
+        <span class="tag">{level}</span>
+        <span class="tag tag-soft">{skill}</span>
+        <span>Free · No sign-up</span>
+      </p>
+      <p class="lead">{description}</p>
+    </header>
+
+    <section class="game-stage" aria-label={`${title} game`}>
+      <slot name="game" />
+    </section>
+
+    {/* Safe AdSense slot: well separated from interactive game controls */}
+    <AdSlot slot="" />
+
+    <section class="prose game-guide">
+      <slot name="guide" />
+    </section>
+
+    <section aria-labelledby="more-games-title">
+      <h2 id="more-games-title">More Chinese learning games</h2>
+      <div class="cards">
+        {
+          otherGames.map((g) => (
+            <a class="card" href={`/games/${g.slug}/`}>
+              <span class="card-title">{g.name}</span>
+              <span class="card-py zh" lang="zh-CN">
+                {g.zh}
+              </span>
+              <span class="card-gloss">{g.tagline}</span>
+              <span class="card-meta">
+                <span class="tag">{g.level}</span>
+                <span class="tag tag-soft">{g.skill}</span>
+              </span>
+            </a>
+          ))
+        }
+      </div>
+    </section>
+
+    <p class="byline muted">
+      Want deeper grammar explanations? Browse our <a href="/#all-pairs">confusable Chinese word guides</a>. Written by <a href="/about/">{SITE.author}</a>.
+    </p>
+  </article>
+</Base>

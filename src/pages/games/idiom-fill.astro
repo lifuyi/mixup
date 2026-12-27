@@ -1,0 +1,177 @@
+---
+import GameLayout from '../../layouts/GameLayout.astro';
+import Speak from '../../components/Speak.astro';
+import CharFacts from '../../components/CharFacts.astro';
+import { IDIOMS } from '../../data/vocab';
+const ROUND = 10;
+---
+
+<GameLayout
+  slug="idiom-fill"
+  title="Idiom Fill-in-the-Blank"
+  seoTitle="Chinese Idiom Game (Chengyu Fill-in-the-Blank) with English Explanations"
+  description="Pick the missing character to complete 4-character Chinese idioms (chéngyǔ). Every answer shows the literal meaning, real usage and an example sentence."
+  zhName="成语填空"
+  level="HSK 2–4"
+  skill="Idioms & culture"
+>
+  <div slot="game" id="idiom-app" data-items={JSON.stringify(IDIOMS)}>
+    <div class="game-bar">
+      <div class="game-stats">
+        <span>Idiom: <strong id="i-num">1</strong>/{ROUND}</span>
+        <span>Score: <strong id="i-score">0</strong></span>
+      </div>
+      <button type="button" class="btn-secondary" id="i-restart">Shuffle & restart</button>
+    </div>
+
+    <div class="tone-card" id="i-card">
+      <span class="tag tag-soft" id="i-level">Beginner</span>
+      <div class="idiom-tiles zh" id="i-tiles" lang="zh-CN"></div>
+      <p class="muted" id="i-clue"></p>
+      <div class="quiz-options" id="i-options" style="justify-content:center"></div>
+      <div class="quiz-feedback" id="i-fb" hidden aria-live="polite"></div>
+      <button type="button" class="btn-secondary" id="i-next" hidden style="margin-top:12px">Next idiom →</button>
+    </div>
+    <p class="game-banner" id="i-banner" hidden></p>
+  </div>
+
+  <Fragment slot="guide">
+    <h2>What are Chinese idioms (成语 chéngyǔ)?</h2>
+    <p>
+      Most Chinese idioms are fixed <strong>four-character expressions</strong> drawn from history, fables or classical literature. Native speakers
+      use them daily because four syllables pack an entire idea — for example, <strong>画蛇添足</strong> (“draw a snake and add feet”) means ruining
+      something by adding unnecessary extras.
+    </p>
+    <p>
+      Learning the <strong>literal image</strong> behind each character makes chéngyǔ far easier to remember than memorising abstract translations.
+    </p>
+
+    <h2>All {IDIOMS.length} idioms in this game</h2>
+    <p>Each round picks {ROUND} at random. Click any radical/stroke chip to open its 新华字典 character card.</p>
+    <div class="table-scroll">
+      <table class="glance">
+        <thead>
+          <tr><th>Idiom</th><th>Pinyin</th><th>Literal</th><th>Meaning</th><th>Radical · strokes</th></tr>
+        </thead>
+        <tbody>
+          {
+            IDIOMS.map((item) => (
+              <tr>
+                <td class="zh" lang="zh-CN">
+                  {item.idiom} <Speak text={item.idiom} />
+                </td>
+                <td>{item.pinyin}</td>
+                <td>{item.literal}</td>
+                <td>{item.meaning}</td>
+                <td><CharFacts text={item.idiom} /></td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </Fragment>
+</GameLayout>
+
+<script>
+  interface Idiom {
+    idiom: string;
+    blankIndex: number;
+    answer: string;
+    options: string[];
+    pinyin: string;
+    literal: string;
+    meaning: string;
+    example: { zh: string; py: string; en: string };
+    level: string;
+  }
+  const app = document.getElementById('idiom-app')!;
+  const all: Idiom[] = JSON.parse(app.dataset.items || '[]');
+  const numEl = document.getElementById('i-num')!;
+  const scoreEl = document.getElementById('i-score')!;
+  const levelEl = document.getElementById('i-level')!;
+  const tilesEl = document.getElementById('i-tiles')!;
+  const clueEl = document.getElementById('i-clue')!;
+  const optsEl = document.getElementById('i-options')!;
+  const fb = document.getElementById('i-fb')!;
+  const nextBtn = document.getElementById('i-next') as HTMLButtonElement;
+  const banner = document.getElementById('i-banner')!;
+
+  let list: Idiom[] = [];
+  let idx = 0;
+  let score = 0;
+  let answered = false;
+
+  function render() {
+    const item = list[idx];
+    answered = false;
+    numEl.textContent = String(idx + 1);
+    levelEl.textContent = item.level;
+    clueEl.textContent = `Meaning: “${item.meaning}”`;
+    fb.hidden = true;
+    nextBtn.hidden = true;
+
+    tilesEl.innerHTML = [...item.idiom]
+      .map((ch, i) => `<span class="idiom-tile ${i === item.blankIndex ? 'is-blank' : ''}">${i === item.blankIndex ? '?' : ch}</span>`)
+      .join('');
+
+    optsEl.innerHTML = '';
+    const shuffled = [...item.options].sort(() => Math.random() - 0.5);
+    shuffled.forEach((opt) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'quiz-opt zh';
+      btn.textContent = opt;
+      btn.addEventListener('click', () => pick(btn, opt));
+      optsEl.appendChild(btn);
+    });
+  }
+
+  function pick(btn: HTMLButtonElement, choice: string) {
+    if (answered) return;
+    answered = true;
+    const item = list[idx];
+    const ok = choice === item.answer;
+    if (ok) score++;
+    scoreEl.textContent = String(score);
+
+    const blankTile = tilesEl.querySelector('.is-blank');
+    if (blankTile) {
+      blankTile.textContent = item.answer;
+      blankTile.classList.add(ok ? 'is-right' : 'is-wrong');
+    }
+    optsEl.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
+      b.disabled = true;
+      if (b.textContent === item.answer) b.classList.add('is-right');
+      else if (b === btn) b.classList.add('is-wrong');
+    });
+
+    fb.classList.toggle('ok', ok);
+    fb.innerHTML = `<strong>${ok ? 'Correct!' : 'Not quite.'}</strong> <span class="zh">${item.idiom}</span> (${item.pinyin}) — literally “${item.literal}”.<br/><span class="zh">${item.example.zh}</span><br/><span class="muted">${item.example.py} — ${item.example.en}</span>`;
+    fb.hidden = false;
+    nextBtn.textContent = idx < list.length - 1 ? 'Next idiom →' : 'See final score';
+    nextBtn.hidden = false;
+  }
+
+  function start() {
+    list = [...all].sort(() => Math.random() - 0.5).slice(0, 10);
+    idx = score = 0;
+    scoreEl.textContent = '0';
+    banner.hidden = true;
+    document.getElementById('i-card')!.hidden = false;
+    render();
+  }
+
+  nextBtn.addEventListener('click', () => {
+    if (idx < list.length - 1) {
+      idx++;
+      render();
+    } else {
+      document.getElementById('i-card')!.hidden = true;
+      banner.textContent = `Done! You got ${score} / ${list.length} idioms right.`;
+      banner.hidden = false;
+    }
+  });
+  document.getElementById('i-restart')!.addEventListener('click', start);
+  start();
+</script>

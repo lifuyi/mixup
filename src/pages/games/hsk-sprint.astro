@@ -1,0 +1,340 @@
+---
+import GameLayout from '../../layouts/GameLayout.astro';
+import { getPairs } from '../../lib/pairs';
+
+// Pull confusable-word quiz questions directly from our Markdown pair guides so both halves of the site reinforce each other.
+const pairs = await getPairs();
+const grammarQs = pairs.flatMap((p) =>
+  p.data.quiz.map((q) => ({
+    hsk: p.data.hsk,
+    tag: `Confusable: ${p.data.title}`,
+    prompt: q.q,
+    sub: q.en,
+    options: q.options,
+    answer: q.answer,
+    explain: `${q.explain} (See full guide: ${p.data.title})`,
+    link: `/compare/${p.id}/`,
+  })),
+);
+---
+
+<GameLayout
+  slug="hsk-sprint"
+  title="HSK Level Sprint"
+  seoTitle="HSK 1–5 Practice Quiz Game: Vocabulary & Confusable Words Sprint"
+  description="Test your Mandarin with a 10-question HSK 1 to HSK 5 sprint mixing full HSK vocabulary (4,200+ words) with commonly confused words like 再/又 and 了/过."
+  zhName="HSK 闯关"
+  level="HSK 1–5"
+  skill="Exam review"
+>
+  <div slot="game" id="sprint-app" data-grammar={JSON.stringify(grammarQs)}>
+    <div class="game-bar">
+      <div class="seg" role="group" aria-label="Choose HSK level">
+        <button type="button" class="seg-btn is-active" data-hsk="1">HSK 1</button>
+        <button type="button" class="seg-btn" data-hsk="2">HSK 2</button>
+        <button type="button" class="seg-btn" data-hsk="3">HSK 3</button>
+        <button type="button" class="seg-btn" data-hsk="4">HSK 4</button>
+        <button type="button" class="seg-btn" data-hsk="5">HSK 5</button>
+      </div>
+      <div class="game-stats">
+        <span>Q: <strong id="s-num">1</strong>/10</span>
+        <span>Score: <strong id="s-score">0</strong></span>
+        <span>Streak: <strong id="s-streak">0</strong></span>
+      </div>
+      <button type="button" class="btn-secondary" id="s-restart">New sprint</button>
+    </div>
+
+    <p class="muted" id="s-status" hidden style="text-align:center;margin:12px 0"></p>
+
+    <div class="tone-card" id="s-card">
+      <span class="tag tag-soft" id="s-tag">Vocabulary</span>
+      <p class="sprint-q zh" id="s-q" lang="zh-CN"></p>
+      <p class="muted" id="s-sub"></p>
+      <div class="quiz-options" id="s-opts" style="justify-content:center"></div>
+      <p class="quiz-feedback" id="s-fb" hidden aria-live="polite"></p>
+      <button type="button" class="btn-secondary" id="s-next" hidden style="margin-top:12px">Next question →</button>
+    </div>
+
+    <div id="s-summary" class="tone-card" hidden>
+      <h3 id="s-final" style="margin-top:0"></h3>
+      <div id="s-review"></div>
+      <button type="button" class="btn-primary" id="s-again" style="margin-top:14px">Play another sprint</button>
+    </div>
+  </div>
+
+  <Fragment slot="guide">
+    <h2>What is tested in each HSK level?</h2>
+    <ul>
+      <li><strong>HSK 1</strong> — 500+ everyday words covering greetings, numbers, time words and basic actions.</li>
+      <li>
+        <strong>HSK 2</strong> — 750 words of practical daily vocabulary plus the highest-frequency confusable grammar words:
+        <a href="/compare/zai-vs-you/">再 vs 又</a>, <a href="/compare/hui-vs-neng-vs-keyi/">会 vs 能 vs 可以</a>, and
+        <a href="/compare/le-vs-guo/">了 vs 过</a>.
+      </li>
+      <li><strong>HSK 3</strong> — 950+ words introducing abstract verbs, habits, opinions and longer compounds.</li>
+      <li><strong>HSK 4</strong> — Nearly 970 words used in workplace communication, travel, news and debates.</li>
+      <li><strong>HSK 5</strong> — Over 1,050 advanced words found in articles, literature, speeches and formal writing.</li>
+    </ul>
+    <p>
+      Missed a word or grammar question? At the end of every sprint, you get a mistake review with clickable characters (for 新华字典 definitions) and
+      direct links back to our side-by-side comparison guides.
+    </p>
+  </Fragment>
+</GameLayout>
+
+<script>
+  interface HskWord {
+    h: string;
+    p: string;
+    n: string;
+    e: string;
+    f: number;
+  }
+  interface Question {
+    tag: string;
+    prompt: string;
+    hanzi?: string;
+    sub: string;
+    options: string[];
+    answer: number;
+    explain: string;
+    link?: string;
+    hsk?: number;
+  }
+
+  const app = document.getElementById('sprint-app')!;
+  const grammar: Question[] = JSON.parse(app.dataset.grammar || '[]');
+
+  const numEl = document.getElementById('s-num')!;
+  const scoreEl = document.getElementById('s-score')!;
+  const streakEl = document.getElementById('s-streak')!;
+  const tagEl = document.getElementById('s-tag')!;
+  const qEl = document.getElementById('s-q')!;
+  const subEl = document.getElementById('s-sub')!;
+  const optsEl = document.getElementById('s-opts')!;
+  const fb = document.getElementById('s-fb')!;
+  const nextBtn = document.getElementById('s-next') as HTMLButtonElement;
+  const statusEl = document.getElementById('s-status')!;
+  const cardEl = document.getElementById('s-card')!;
+  const sumEl = document.getElementById('s-summary')!;
+  const finalEl = document.getElementById('s-final')!;
+  const reviewEl = document.getElementById('s-review')!;
+
+  const hskCache = new Map<number, HskWord[]>();
+  let level = 1;
+  let questions: Question[] = [];
+  let idx = 0;
+  let score = 0;
+  let streak = 0;
+  let answered = false;
+  let misses: Question[] = [];
+  let loadToken = 0;
+
+  const shuffle = <T,>(a: T[]) => {
+    const out = [...a];
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  };
+
+  async function loadHsk(lv: number): Promise<HskWord[]> {
+    if (hskCache.has(lv)) return hskCache.get(lv)!;
+    const res = await fetch(`/data/hsk/${lv}.json`);
+    if (!res.ok) throw new Error(`Failed to load HSK ${lv}`);
+    const data: HskWord[] = await res.json();
+    hskCache.set(lv, data);
+    return data;
+  }
+
+  function buildSprint(lvVocab: HskWord[]): Question[] {
+    const lvGrammar = shuffle(grammar.filter((g) => g.hsk === level)).slice(0, 4);
+    const needVocab = 10 - lvGrammar.length;
+
+    const candidates = shuffle(lvVocab).slice(0, needVocab);
+    const vQs: Question[] = candidates.map((item, i) => {
+      const seenH = new Set([item.h]);
+      const seenE = new Set([item.e]);
+      const distractors: HskWord[] = [];
+      for (const x of shuffle(lvVocab)) {
+        if (seenH.has(x.h) || seenE.has(x.e)) continue;
+        seenH.add(x.h);
+        seenE.add(x.e);
+        distractors.push(x);
+        if (distractors.length === 3) break;
+      }
+      const opts = shuffle([item, ...distractors]);
+      if (i % 2 === 0) {
+        return {
+          tag: `HSK ${level} · Meaning`,
+          prompt: item.h,
+          hanzi: item.h,
+          sub: `(${item.p}) — choose the English meaning`,
+          options: opts.map((o) => o.e),
+          answer: opts.indexOf(item),
+          explain: `${item.h} (${item.p}) means “${item.e}”.`,
+        };
+      }
+      return {
+        tag: `HSK ${level} · Hanzi`,
+        prompt: `“${item.e}”`,
+        hanzi: item.h,
+        sub: 'Choose the matching Chinese word',
+        options: opts.map((o) => `${o.h} (${o.p})`),
+        answer: opts.indexOf(item),
+        explain: `“${item.e}” is ${item.h} (${item.p}).`,
+      };
+    });
+
+    return shuffle([...vQs, ...lvGrammar]);
+  }
+
+  function render() {
+    const q = questions[idx];
+    answered = false;
+    numEl.textContent = String(idx + 1);
+    tagEl.textContent = q.tag;
+    qEl.textContent = q.prompt;
+    subEl.textContent = q.sub;
+    fb.hidden = true;
+    nextBtn.hidden = true;
+    optsEl.innerHTML = '';
+
+    q.options.forEach((opt, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'quiz-opt';
+      b.textContent = opt;
+      b.addEventListener('click', () => {
+        if (answered) return;
+        answered = true;
+        const ok = i === q.answer;
+        if (ok) {
+          score++;
+          streak++;
+        } else {
+          streak = 0;
+          misses.push(q);
+        }
+        scoreEl.textContent = String(score);
+        streakEl.textContent = String(streak);
+        optsEl.querySelectorAll<HTMLButtonElement>('button').forEach((btn, j) => {
+          btn.disabled = true;
+          if (j === q.answer) btn.classList.add('is-right');
+          else if (j === i) btn.classList.add('is-wrong');
+        });
+        fb.classList.toggle('ok', ok);
+        fb.innerHTML = '';
+        const verdict = document.createElement('strong');
+        verdict.textContent = ok ? 'Correct! ' : 'Not quite. ';
+        fb.appendChild(verdict);
+        fb.appendChild(document.createTextNode(q.explain));
+        if (q.link) {
+          fb.appendChild(document.createTextNode(' '));
+          const a = document.createElement('a');
+          a.href = q.link;
+          a.textContent = 'Read guide →';
+          fb.appendChild(a);
+        }
+        fb.hidden = false;
+        nextBtn.textContent = idx < questions.length - 1 ? 'Next question →' : 'Finish sprint';
+        nextBtn.hidden = false;
+      });
+      optsEl.appendChild(b);
+    });
+  }
+
+  async function start() {
+    const token = ++loadToken;
+    cardEl.hidden = true;
+    sumEl.hidden = true;
+    statusEl.textContent = `Loading HSK ${level} words…`;
+    statusEl.hidden = false;
+
+    let lvVocab: HskWord[];
+    try {
+      lvVocab = await loadHsk(level);
+    } catch {
+      if (token !== loadToken) return;
+      statusEl.textContent = `Could not load HSK ${level} vocabulary. Please try again.`;
+      return;
+    }
+    if (token !== loadToken) return;
+
+    questions = buildSprint(lvVocab);
+    idx = score = streak = 0;
+    misses = [];
+    scoreEl.textContent = '0';
+    streakEl.textContent = '0';
+    statusEl.hidden = true;
+    cardEl.hidden = false;
+    render();
+  }
+
+  nextBtn.addEventListener('click', () => {
+    if (idx < questions.length - 1) {
+      idx++;
+      render();
+    } else {
+      cardEl.hidden = true;
+      sumEl.hidden = false;
+      finalEl.textContent = `HSK ${level} Sprint complete: ${score} / ${questions.length}`;
+      reviewEl.innerHTML = '';
+      if (misses.length === 0) {
+        const p = document.createElement('p');
+        p.className = 'ok';
+        p.textContent = 'Perfect score! Try the next HSK level or another game.';
+        reviewEl.appendChild(p);
+      } else {
+        const p = document.createElement('p');
+        const st = document.createElement('strong');
+        st.textContent = `Review your mistakes (${misses.length}):`;
+        p.appendChild(st);
+        reviewEl.appendChild(p);
+        const ul = document.createElement('ul');
+        ul.style.textAlign = 'left';
+        misses.forEach((m) => {
+          const li = document.createElement('li');
+          const strong = document.createElement('strong');
+          strong.textContent = m.prompt;
+          li.appendChild(strong);
+          li.appendChild(document.createTextNode(` → ${m.options[m.answer]} — ${m.explain}`));
+          if (m.hanzi) {
+            li.appendChild(document.createTextNode(' '));
+            [...m.hanzi].forEach((ch) => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'char-fact zh';
+              btn.dataset.hanzi = ch;
+              btn.setAttribute('aria-label', `Look up character ${ch}`);
+              btn.textContent = ch;
+              li.appendChild(btn);
+            });
+          }
+          if (m.link) {
+            li.appendChild(document.createTextNode(' '));
+            const a = document.createElement('a');
+            a.href = m.link;
+            a.textContent = 'Study guide';
+            li.appendChild(a);
+          }
+          ul.appendChild(li);
+        });
+        reviewEl.appendChild(ul);
+      }
+    }
+  });
+
+  app.querySelectorAll<HTMLButtonElement>('[data-hsk]').forEach((b) => {
+    b.addEventListener('click', () => {
+      app.querySelectorAll('[data-hsk]').forEach((x) => x.classList.remove('is-active'));
+      b.classList.add('is-active');
+      level = Number(b.dataset.hsk);
+      start();
+    });
+  });
+  document.getElementById('s-restart')!.addEventListener('click', start);
+  document.getElementById('s-again')!.addEventListener('click', start);
+  start();
+</script>

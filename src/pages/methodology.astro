@@ -1,0 +1,63 @@
+---
+import Page from '../layouts/Page.astro';
+import { SITE } from '../site.config';
+---
+
+<Page
+  title="How We Write and Review Content"
+  description={`The sources, process and correction policy behind every explanation on ${SITE.name}.`}
+  updated="December 21, 2026"
+>
+  <h2>Choosing which pairs to cover</h2>
+  <p>
+    We prioritise pairs that learners ask about most often: questions from students, discussions in learner communities, and the search terms that
+    bring readers to this site. Within that, we start with vocabulary from the lower HSK levels, where confusion is most common.
+  </p>
+
+  <h2>Writing each page</h2>
+  <ul>
+    <li>Explanations are written from scratch in plain English, focused on how the words are actually used in modern Mandarin.</li>
+    <li>Example sentences are written to sound natural in everyday speech, and are kept short so the key word stands out.</li>
+    <li>“Common mistakes” are based on errors learners really make, not invented edge cases.</li>
+    <li>Quiz questions are designed to have one clearly correct answer; where two options could work, we say so in the explanation.</li>
+  </ul>
+
+  <h2>Reference works we check against</h2>
+  <ul>
+    <li>《现代汉语词典》(Contemporary Chinese Dictionary, 7th edition)</li>
+    <li>《现代汉语八百词》(800 Words of Modern Chinese), ed. 吕叔湘</li>
+    <li>Chinese Proficiency Grading Standards for International Chinese Language Education (HSK 3.0, 2021) for level assignments</li>
+  </ul>
+  <p>These sources are used to verify meaning and usage. We do not copy their text.</p>
+
+  <h2>Open data we use</h2>
+  <ul>
+    <li>
+      <a href="https://github.com/pwxcoo/chinese-xinhua" rel="nofollow">chinese-xinhua</a> (MIT License): radical, stroke-count and 新华字典 character
+      definitions (<code>word.json</code>) power our clickable character popup, and <code>idiom.json</code> validates Idiom Fill questions and
+      supplies the Idiom Chain game pool.
+    </li>
+    <li>
+      <a href="https://github.com/drkameleon/complete-hsk-vocabulary" rel="nofollow">complete-hsk-vocabulary</a> (MIT License) with English glosses
+      from <a href="https://www.mdbg.net/chinese/dictionary" rel="nofollow">CC-CEDICT</a> (CC BY-SA 4.0): supplies the HSK 1–5 (HSK 3.0, 2021)
+      vocabulary lists used in our games.
+    </li>
+  </ul>
+  <p>
+    All confusable-word explanations, literal idiom translations, learner mistake analyses and example sentences are our own original writing.
+  </p>
+
+  <h2>Pinyin and audio</h2>
+  <p>
+    Pinyin follows standard tone-sandhi conventions in example sentences (for example 一遍 is written <em>yí biàn</em>, 不会 is written <em>bú
+    huì</em>), so it matches how the sentence is actually pronounced. Core study word lists, idioms and comparison examples use pre-generated
+    Mandarin audio; extended HSK 1–5 vocabulary rounds automatically fall back to your device’s built-in Mandarin voice when no pre-generated clip
+    is stored.
+  </p>
+
+  <h2>Corrections</h2>
+  <p>
+    Each page shows the date it was last reviewed. If you spot an error, please <a href="/contact/">let us know</a>; confirmed corrections are
+    made promptly and the review date is updated.
+  </p>
+</Page>

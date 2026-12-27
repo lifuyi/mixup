@@ -1,0 +1,44 @@
+---
+import Page from '../layouts/Page.astro';
+import { SITE } from '../site.config';
+---
+
+<Page
+  title="About"
+  description={`Who writes ${SITE.name}, why it exists, and who it is for.`}
+>
+  <p>
+    {SITE.name} combines six free browser-based Chinese learning games (hanzi matching, tone listening, idiom fill-in-the-blank, idiom chain,
+    character guessing and HSK 1–5 sprints with clickable character definitions) with plain-English guides to the Chinese words learners mix up most
+    — 再 and 又, 会 and 能, 了 and 过, and more.
+  </p>
+
+  <h2>Why this site exists</h2>
+  <p>
+    Dictionaries translate 再 and 又 with the same English word, “again”, and textbooks rarely have room to explain why both exist. Learners end up
+    guessing. Each page here answers one question — “what is the difference?” — as clearly as possible, with natural example sentences, the mistakes
+    learners really make, and a short quiz to check understanding.
+  </p>
+
+  <h2>Who writes it</h2>
+  <p>
+    <span class="todo">TODO before launch: write 3–5 sentences about yourself in the first person. For example: native Mandarin speaker from
+    [city]; [years] of teaching or tutoring Chinese / helping friends learn Chinese; relevant study (e.g. Chinese linguistics, TCSOL); why you
+    started this site. Real, specific details matter more than titles.</span>
+  </p>
+
+  <h2>Who it is for</h2>
+  <p>
+    Learners from roughly HSK 1 to HSK 5 who read English. Every Chinese sentence comes with pinyin and an English translation, so you don’t need to
+    read characters fluently to use the site.
+  </p>
+
+  <h2>How content is made</h2>
+  <p>
+    Every explanation and example is written and checked by hand. See <a href="/methodology/">how we write and review content</a> for the sources
+    we use and our correction policy.
+  </p>
+
+  <h2>Get in touch</h2>
+  <p>Found a mistake, or want a pair explained? <a href="/contact/">Contact us</a> — suggestions shape what gets written next.</p>
+</Page>

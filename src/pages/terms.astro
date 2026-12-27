@@ -1,0 +1,24 @@
+---
+import Page from '../layouts/Page.astro';
+import { SITE } from '../site.config';
+---
+
+<Page title="Terms of Use" description={`Terms for using ${SITE.name}.`} updated="December 21, 2026">
+  <h2>Use of content</h2>
+  <p>
+    All explanations, example sentences and quizzes on {SITE.name} are original work. You are welcome to use them for personal study and in the
+    classroom. Please do not republish substantial parts of the site elsewhere without permission; linking to pages is always welcome.
+  </p>
+
+  <h2>Accuracy</h2>
+  <p>
+    We work hard to keep explanations accurate, but language is complex and usage varies by region and context. Content is provided for learning
+    purposes “as is”, without warranties. If you find an error, please <a href="/contact/">tell us</a>.
+  </p>
+
+  <h2>External links and advertising</h2>
+  <p>The site may contain links to other websites and display third-party advertisements. We are not responsible for the content of external sites or ads.</p>
+
+  <h2>Changes</h2>
+  <p>We may update these terms from time to time. Continued use of the site means you accept the current version.</p>
+</Page>

@@ -1,0 +1,25 @@
+---
+import Base from './Base.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import { breadcrumbLd } from '../lib/seo';
+
+interface Props {
+  title: string;
+  description: string;
+  updated?: string;
+}
+const { title, description, updated } = Astro.props;
+const crumbs = [
+  { name: 'Home', href: '/' },
+  { name: title, href: Astro.url.pathname },
+];
+---
+
+<Base title={title} description={description} jsonLd={breadcrumbLd(crumbs)}>
+  <Breadcrumbs items={crumbs} />
+  <article class="page prose">
+    <h1>{title}</h1>
+    {updated && <p class="muted">Last updated: {updated}</p>}
+    <slot />
+  </article>
+</Base>

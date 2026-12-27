@@ -1,0 +1,41 @@
+---
+import Base from '../../layouts/Base.astro';
+import PairCard from '../../components/PairCard.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { getPairs, type Pair } from '../../lib/pairs';
+import { breadcrumbLd } from '../../lib/seo';
+
+export async function getStaticPaths() {
+  const pairs = await getPairs();
+  const levels = [...new Set(pairs.map((p) => p.data.hsk))].sort((a, b) => a - b);
+  return levels.map((lvl) => ({
+    params: { level: `hsk-${lvl}` },
+    props: { lvl, items: pairs.filter((p) => p.data.hsk === lvl) },
+  }));
+}
+
+interface Props {
+  lvl: number;
+  items: Pair[];
+}
+const { lvl, items } = Astro.props;
+const crumbs = [
+  { name: 'Home', href: '/' },
+  { name: 'HSK levels', href: '/level/' },
+  { name: `HSK ${lvl}`, href: `/level/hsk-${lvl}/` },
+];
+---
+
+<Base
+  title={`HSK ${lvl} Confusing Words: Side-by-Side Explanations`}
+  description={`Easily confused Chinese words at HSK ${lvl} level, each explained in English with examples, audio and a short quiz.`}
+  jsonLd={breadcrumbLd(crumbs)}
+>
+  <Breadcrumbs items={crumbs} />
+  <h1>HSK {lvl}: commonly confused words</h1>
+  <p class="lead">
+    These pairs use vocabulary that learners usually meet around HSK {lvl}. Levels follow the HSK 3.0 (2021) syllabus; where a word sits at
+    different levels, we use the level of the harder word.
+  </p>
+  <div class="cards">{items.map((p) => <PairCard pair={p} />)}</div>
+</Base>

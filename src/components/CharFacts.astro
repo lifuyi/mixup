@@ -1,0 +1,29 @@
+---
+// Shows radical + stroke count for each character as clickable chips that open the 新华字典 character card.
+import info from '../data/hanzi-info.json';
+interface Props {
+  text: string;
+}
+const { text } = Astro.props;
+const facts = info as Record<string, { strokes: number; radical: string }>;
+const chars = [...text].filter((c) => facts[c]);
+---
+
+<span class="char-facts">
+  {
+    chars.map((c) => (
+      <button
+        type="button"
+        class="char-fact"
+        data-hanzi={c}
+        title={`Inspect ${c}: radical ${facts[c].radical}, ${facts[c].strokes} strokes`}
+        aria-label={`Look up character ${c}`}
+      >
+        <span class="zh" lang="zh-CN">{c}</span>
+        <span class="muted">
+          <span class="zh" lang="zh-CN">{facts[c].radical}</span> · {facts[c].strokes}
+        </span>
+      </button>
+    ))
+  }
+</span>

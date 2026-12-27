@@ -1,0 +1,727 @@
+{
+  "1": {
+    "count": 503,
+    "words": [
+      {
+        "h": "的",
+        "p": "de",
+        "n": "de5",
+        "e": "of; ~'s",
+        "f": 1
+      },
+      {
+        "h": "我",
+        "p": "wǒ",
+        "n": "wo3",
+        "e": "I; me",
+        "f": 3
+      },
+      {
+        "h": "是",
+        "p": "shì",
+        "n": "shi4",
+        "e": "to be",
+        "f": 4
+      },
+      {
+        "h": "你",
+        "p": "nǐ",
+        "n": "ni3",
+        "e": "you",
+        "f": 5
+      },
+      {
+        "h": "在",
+        "p": "zài",
+        "n": "zai4",
+        "e": "to exist; to be alive",
+        "f": 5
+      },
+      {
+        "h": "不",
+        "p": "bù",
+        "n": "bu4",
+        "e": "no; not so",
+        "f": 9
+      },
+      {
+        "h": "有",
+        "p": "yǒu",
+        "n": "you3",
+        "e": "to have; there is",
+        "f": 9
+      },
+      {
+        "h": "他",
+        "p": "tā",
+        "n": "ta1",
+        "e": "he; him",
+        "f": 10
+      },
+      {
+        "h": "这",
+        "p": "zhè",
+        "n": "zhe4",
+        "e": "this; these",
+        "f": 11
+      },
+      {
+        "h": "就",
+        "p": "jiù",
+        "n": "jiu4",
+        "e": "in that case; then",
+        "f": 15
+      },
+      {
+        "h": "个",
+        "p": "gě",
+        "n": "ge3",
+        "e": "used in 自个儿",
+        "f": 19
+      },
+      {
+        "h": "和",
+        "p": "hé",
+        "n": "he2",
+        "e": "and; together with",
+        "f": 19
+      },
+      {
+        "h": "人",
+        "p": "rén",
+        "n": "ren2",
+        "e": "person; people",
+        "f": 19
+      },
+      {
+        "h": "说",
+        "p": "shuì",
+        "n": "shui4",
+        "e": "to persuade",
+        "f": 19
+      },
+      {
+        "h": "我们",
+        "p": "wǒ men",
+        "n": "wo3 men5",
+        "e": "we",
+        "f": 19
+      },
+      {
+        "h": "要",
+        "p": "yāo",
+        "n": "yao1",
+        "e": "to demand; to coerce",
+        "f": 19
+      },
+      {
+        "h": "好",
+        "p": "hǎo",
+        "n": "hao3",
+        "e": "good",
+        "f": 20
+      },
+      {
+        "h": "一",
+        "p": "yī",
+        "n": "yi1",
+        "e": "one",
+        "f": 21
+      },
+      {
+        "h": "会",
+        "p": "huì",
+        "n": "hui4",
+        "e": "can; to have the skill",
+        "f": 23
+      },
+      {
+        "h": "也",
+        "p": "yě",
+        "n": "ye3",
+        "e": "also; both ... and ...",
+        "f": 23
+      }
+    ]
+  },
+  "2": {
+    "count": 750,
+    "words": [
+      {
+        "h": "啊",
+        "p": "ā",
+        "n": "a1",
+        "e": "interjection of surprise",
+        "f": 47
+      },
+      {
+        "h": "让",
+        "p": "ràng",
+        "n": "rang4",
+        "e": "to yield",
+        "f": 54
+      },
+      {
+        "h": "但",
+        "p": "dàn",
+        "n": "dan4",
+        "e": "but; yet",
+        "f": 55
+      },
+      {
+        "h": "自己",
+        "p": "zì jǐ",
+        "n": "zi4 ji3",
+        "e": "oneself",
+        "f": 56
+      },
+      {
+        "h": "得",
+        "p": "dé",
+        "n": "de2",
+        "e": "to obtain",
+        "f": 58
+      },
+      {
+        "h": "可以",
+        "p": "kě yǐ",
+        "n": "ke3 yi3",
+        "e": "can",
+        "f": 58
+      },
+      {
+        "h": "为",
+        "p": "wéi",
+        "n": "wei2",
+        "e": "as",
+        "f": 58
+      },
+      {
+        "h": "已经",
+        "p": "yǐ jīng",
+        "n": "yi3 jing1",
+        "e": "already",
+        "f": 85
+      },
+      {
+        "h": "这样",
+        "p": "zhè yàng",
+        "n": "zhe4 yang4",
+        "e": "this kind of",
+        "f": 85
+      },
+      {
+        "h": "如果",
+        "p": "rú guǒ",
+        "n": "ru2 guo3",
+        "e": "if",
+        "f": 89
+      },
+      {
+        "h": "因为",
+        "p": "yīn wèi",
+        "n": "yin1 wei4",
+        "e": "because",
+        "f": 91
+      },
+      {
+        "h": "又",
+        "p": "yòu",
+        "n": "you4",
+        "e": "again",
+        "f": 91
+      },
+      {
+        "h": "只",
+        "p": "zhǐ",
+        "n": "zhi3",
+        "e": "only",
+        "f": 98
+      },
+      {
+        "h": "问题",
+        "p": "wèn tí",
+        "n": "wen4 ti2",
+        "e": "question",
+        "f": 109
+      },
+      {
+        "h": "它",
+        "p": "tā",
+        "n": "ta1",
+        "e": "it",
+        "f": 114
+      },
+      {
+        "h": "但是",
+        "p": "dàn shì",
+        "n": "dan4 shi4",
+        "e": "but; however",
+        "f": 115
+      },
+      {
+        "h": "该",
+        "p": "gāi",
+        "n": "gai1",
+        "e": "should",
+        "f": 116
+      },
+      {
+        "h": "更",
+        "p": "gēng",
+        "n": "geng1",
+        "e": "to change or replace",
+        "f": 127
+      },
+      {
+        "h": "可能",
+        "p": "kě néng",
+        "n": "ke3 neng2",
+        "e": "might",
+        "f": 127
+      },
+      {
+        "h": "才",
+        "p": "cái",
+        "n": "cai2",
+        "e": "ability; talent",
+        "f": 133
+      }
+    ]
+  },
+  "3": {
+    "count": 953,
+    "words": [
+      {
+        "h": "把",
+        "p": "bǎ",
+        "n": "ba3",
+        "e": "to hold; to grasp",
+        "f": 50
+      },
+      {
+        "h": "被",
+        "p": "bèi",
+        "n": "bei4",
+        "e": "quilt",
+        "f": 54
+      },
+      {
+        "h": "就是",
+        "p": "jiù shì",
+        "n": "jiu4 shi4",
+        "e": "exactly; precisely",
+        "f": 113
+      },
+      {
+        "h": "时",
+        "p": "shí",
+        "n": "shi2",
+        "e": "o'clock",
+        "f": 115
+      },
+      {
+        "h": "需要",
+        "p": "xū yào",
+        "n": "xu1 yao4",
+        "e": "to need; to want",
+        "f": 131
+      },
+      {
+        "h": "开始",
+        "p": "kāi shǐ",
+        "n": "kai1 shi3",
+        "e": "to begin",
+        "f": 132
+      },
+      {
+        "h": "并",
+        "p": "bìng",
+        "n": "bing4",
+        "e": "and",
+        "f": 148
+      },
+      {
+        "h": "所",
+        "p": "suǒ",
+        "n": "suo3",
+        "e": "actually",
+        "f": 159
+      },
+      {
+        "h": "死",
+        "p": "sǐ",
+        "n": "si3",
+        "e": "to die",
+        "f": 177
+      },
+      {
+        "h": "种",
+        "p": "zhǒng",
+        "n": "zhong3",
+        "e": "seed",
+        "f": 179
+      },
+      {
+        "h": "希望",
+        "p": "xī wàng",
+        "n": "xi1 wang4",
+        "e": "to hope",
+        "f": 182
+      },
+      {
+        "h": "发生",
+        "p": "fā shēng",
+        "n": "fa1 sheng1",
+        "e": "to happen; to occur",
+        "f": 211
+      },
+      {
+        "h": "为了",
+        "p": "wèi le",
+        "n": "wei4 le5",
+        "e": "for; for the purpose of",
+        "f": 229
+      },
+      {
+        "h": "只是",
+        "p": "zhǐ shì",
+        "n": "zhi3 shi4",
+        "e": "merely; only",
+        "f": 236
+      },
+      {
+        "h": "世界",
+        "p": "shì jiè",
+        "n": "shi4 jie4",
+        "e": "world",
+        "f": 238
+      },
+      {
+        "h": "情况",
+        "p": "qíng kuàng",
+        "n": "qing2 kuang4",
+        "e": "circumstances; state of affairs",
+        "f": 245
+      },
+      {
+        "h": "比赛",
+        "p": "bǐ sài",
+        "n": "bi3 sai4",
+        "e": "competition",
+        "f": 275
+      },
+      {
+        "h": "继续",
+        "p": "jì xù",
+        "n": "ji4 xu4",
+        "e": "to continue",
+        "f": 285
+      },
+      {
+        "h": "心",
+        "p": "xīn",
+        "n": "xin1",
+        "e": "heart",
+        "f": 291
+      },
+      {
+        "h": "已",
+        "p": "yǐ",
+        "n": "yi3",
+        "e": "already",
+        "f": 303
+      }
+    ]
+  },
+  "4": {
+    "count": 969,
+    "words": [
+      {
+        "h": "而",
+        "p": "ér",
+        "n": "er2",
+        "e": "and",
+        "f": 75
+      },
+      {
+        "h": "却",
+        "p": "què",
+        "n": "que4",
+        "e": "but",
+        "f": 199
+      },
+      {
+        "h": "担心",
+        "p": "dān xīn",
+        "n": "dan1 xin1",
+        "e": "anxious",
+        "f": 277
+      },
+      {
+        "h": "之后",
+        "p": "zhī hòu",
+        "n": "zhi1 hou4",
+        "e": "after; behind",
+        "f": 303
+      },
+      {
+        "h": "了解",
+        "p": "liǎo jiě",
+        "n": "liao3 jie3",
+        "e": "to understand",
+        "f": 336
+      },
+      {
+        "h": "无",
+        "p": "wú",
+        "n": "wu2",
+        "e": "not to have",
+        "f": 344
+      },
+      {
+        "h": "选择",
+        "p": "xuǎn zé",
+        "n": "xuan3 ze2",
+        "e": "to select",
+        "f": 373
+      },
+      {
+        "h": "此",
+        "p": "cǐ",
+        "n": "ci3",
+        "e": "this; these",
+        "f": 391
+      },
+      {
+        "h": "作为",
+        "p": "zuò wéi",
+        "n": "zuo4 wei2",
+        "e": "one's conduct",
+        "f": 405
+      },
+      {
+        "h": "之间",
+        "p": "zhī jiān",
+        "n": "zhi1 jian1",
+        "e": "between; among",
+        "f": 476
+      },
+      {
+        "h": "关于",
+        "p": "guān yú",
+        "n": "guan1 yu2",
+        "e": "pertaining to",
+        "f": 478
+      },
+      {
+        "h": "甚至",
+        "p": "shèn zhì",
+        "n": "shen4 zhi4",
+        "e": "even; so much so that",
+        "f": 478
+      },
+      {
+        "h": "之前",
+        "p": "zhī qián",
+        "n": "zhi1 qian2",
+        "e": "before",
+        "f": 479
+      },
+      {
+        "h": "无法",
+        "p": "wú fǎ",
+        "n": "wu2 fa3",
+        "e": "unable",
+        "f": 482
+      },
+      {
+        "h": "对于",
+        "p": "duì yú",
+        "n": "dui4 yu2",
+        "e": "regarding; as far as is concerned",
+        "f": 490
+      },
+      {
+        "h": "处",
+        "p": "chǔ",
+        "n": "chu3",
+        "e": "to reside",
+        "f": 505
+      },
+      {
+        "h": "政府",
+        "p": "zhèng fǔ",
+        "n": "zheng4 fu3",
+        "e": "government",
+        "f": 527
+      },
+      {
+        "h": "曾",
+        "p": "céng",
+        "n": "ceng2",
+        "e": "once",
+        "f": 545
+      },
+      {
+        "h": "系统",
+        "p": "xì tǒng",
+        "n": "xi4 tong3",
+        "e": "system",
+        "f": 552
+      },
+      {
+        "h": "是否",
+        "p": "shì fǒu",
+        "n": "shi4 fou3",
+        "e": "whether",
+        "f": 553
+      }
+    ]
+  },
+  "5": {
+    "count": 1059,
+    "words": [
+      {
+        "h": "可",
+        "p": "kě",
+        "n": "ke3",
+        "e": "can; may",
+        "f": 96
+      },
+      {
+        "h": "将",
+        "p": "jiāng",
+        "n": "jiang1",
+        "e": "will",
+        "f": 100
+      },
+      {
+        "h": "搞",
+        "p": "gǎo",
+        "n": "gao3",
+        "e": "to do",
+        "f": 387
+      },
+      {
+        "h": "唯一",
+        "p": "wéi yī",
+        "n": "wei2 yi1",
+        "e": "only; sole",
+        "f": 426
+      },
+      {
+        "h": "如此",
+        "p": "rú cǐ",
+        "n": "ru2 ci3",
+        "e": "like this; so",
+        "f": 493
+      },
+      {
+        "h": "肯定",
+        "p": "kěn dìng",
+        "n": "ken3 ding4",
+        "e": "to be certain",
+        "f": 494
+      },
+      {
+        "h": "其",
+        "p": "qí",
+        "n": "qi2",
+        "e": "his",
+        "f": 539
+      },
+      {
+        "h": "杀",
+        "p": "shā",
+        "n": "sha1",
+        "e": "to kill",
+        "f": 557
+      },
+      {
+        "h": "控制",
+        "p": "kòng zhì",
+        "n": "kong4 zhi4",
+        "e": "to control",
+        "f": 569
+      },
+      {
+        "h": "声",
+        "p": "shēng",
+        "n": "sheng1",
+        "e": "sound",
+        "f": 577
+      },
+      {
+        "h": "组织",
+        "p": "zǔ zhī",
+        "n": "zu3 zhi1",
+        "e": "to organize",
+        "f": 590
+      },
+      {
+        "h": "拥有",
+        "p": "yōng yǒu",
+        "n": "yong1 you3",
+        "e": "to have; to possess",
+        "f": 692
+      },
+      {
+        "h": "令",
+        "p": "líng",
+        "n": "ling2",
+        "e": "used in 令",
+        "f": 776
+      },
+      {
+        "h": "神",
+        "p": "shén",
+        "n": "shen2",
+        "e": "deity",
+        "f": 786
+      },
+      {
+        "h": "至",
+        "p": "zhì",
+        "n": "zhi4",
+        "e": "to arrive",
+        "f": 941
+      },
+      {
+        "h": "再次",
+        "p": "zài cì",
+        "n": "zai4 ci4",
+        "e": "one more time",
+        "f": 983
+      },
+      {
+        "h": "放弃",
+        "p": "fàng qì",
+        "n": "fang4 qi4",
+        "e": "to renounce; to abandon",
+        "f": 994
+      },
+      {
+        "h": "即使",
+        "p": "jí shǐ",
+        "n": "ji2 shi3",
+        "e": "even if; even though",
+        "f": 1004
+      },
+      {
+        "h": "尽管",
+        "p": "jǐn guǎn",
+        "n": "jin3 guan3",
+        "e": "despite",
+        "f": 1014
+      },
+      {
+        "h": "秒",
+        "p": "miǎo",
+        "n": "miao3",
+        "e": "second",
+        "f": 1034
+      }
+    ]
+  }
+}

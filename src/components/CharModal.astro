@@ -1,0 +1,168 @@
+---
+// Global character dictionary popup backed by sharded word.json data (/data/hanzi/{0..15}.json).
+---
+
+<dialog id="hanzi-dialog" class="hanzi-dialog" aria-labelledby="hd-char">
+  <div class="hd-inner">
+    <div class="hd-top">
+      <div class="hd-title">
+        <span id="hd-char" class="hd-big zh" lang="zh-CN">字</span>
+        <div>
+          <div class="hd-py-row">
+            <strong id="hd-py">zì</strong>
+            <button type="button" class="speak" id="hd-speak" aria-label="Play pronunciation" title="Listen">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"
+                ><path
+                  fill="currentColor"
+                  d="M3 10v4h4l5 4V6L7 10H3zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"
+                ></path></svg
+              >
+            </button>
+          </div>
+          <div id="hd-meta" class="hd-meta muted"></div>
+        </div>
+      </div>
+      <button type="button" class="hd-close" id="hd-close" aria-label="Close">✕</button>
+    </div>
+
+    <p id="hd-en" class="hd-en" hidden></p>
+    <div id="hd-defs" class="hd-defs"></div>
+
+    <form id="hd-lookup" class="hd-lookup">
+      <label class="visually-hidden" for="hd-input">Look up another character</label>
+      <input id="hd-input" type="text" maxlength="2" placeholder="Look up a character (e.g. 学)" autocomplete="off" />
+      <button type="submit" class="btn-secondary">Look up</button>
+    </form>
+    <p class="hd-credit muted">
+      Character definitions from <a href="/methodology/">chinese-xinhua (新华字典, MIT)</a>; English glosses from CC-CEDICT.
+    </p>
+  </div>
+</dialog>
+
+<script is:inline>
+  (() => {
+    const dlg = document.getElementById('hanzi-dialog');
+    if (!dlg) return;
+    const charEl = document.getElementById('hd-char');
+    const pyEl = document.getElementById('hd-py');
+    const metaEl = document.getElementById('hd-meta');
+    const enEl = document.getElementById('hd-en');
+    const defsEl = document.getElementById('hd-defs');
+    const speakBtn = document.getElementById('hd-speak');
+    const closeBtn = document.getElementById('hd-close');
+    const form = document.getElementById('hd-lookup');
+    const input = document.getElementById('hd-input');
+
+    const shardCache = new Map();
+    let currentChar = '';
+
+    async function loadChar(c) {
+      const id = c.codePointAt(0) % 16;
+      if (!shardCache.has(id)) {
+        shardCache.set(
+          id,
+          fetch(`/data/hanzi/${id}.json`)
+            .then((r) => (r.ok ? r.json() : {}))
+            .catch(() => ({})),
+        );
+      }
+      const data = await shardCache.get(id);
+      return data[c] || null;
+    }
+
+    function clearEl(el) {
+      while (el.firstChild) el.removeChild(el.firstChild);
+    }
+
+    window.openHanzi = async function (raw) {
+      const ch = [...String(raw || '').trim()].find((c) => /\p{Script=Han}/u.test(c));
+      if (!ch) return;
+      currentChar = ch;
+      charEl.textContent = ch;
+      pyEl.textContent = '…';
+      metaEl.textContent = 'Loading character info…';
+      enEl.hidden = true;
+      clearEl(defsEl);
+      if (!dlg.open) dlg.showModal();
+
+      const info = await loadChar(ch);
+      if (currentChar !== ch) return;
+      if (!info) {
+        pyEl.textContent = '';
+        metaEl.textContent = 'Not in our HSK 1–5 character index yet.';
+        clearEl(defsEl);
+        return;
+      }
+
+      pyEl.textContent = info.p || '';
+      const parts = [];
+      if (info.r) parts.push(`Radical: ${info.r}`);
+      if (info.s) parts.push(`${info.s} strokes`);
+      if (info.l) parts.push(`HSK ${info.l}`);
+      metaEl.textContent = parts.join(' · ');
+
+      if (info.en) {
+        clearEl(enEl);
+        const strong = document.createElement('strong');
+        strong.textContent = 'English: ';
+        enEl.appendChild(strong);
+        enEl.appendChild(document.createTextNode(info.en));
+        enEl.hidden = false;
+      } else {
+        enEl.hidden = true;
+      }
+
+      clearEl(defsEl);
+      if (info.d && info.d.length) {
+        const heading = document.createElement('h3');
+        heading.className = 'hd-sub';
+        heading.textContent = '新华字典 Definitions';
+        defsEl.appendChild(heading);
+        info.d.forEach((r) => {
+          const wrap = document.createElement('div');
+          wrap.className = 'hd-reading';
+          const rPy = document.createElement('div');
+          rPy.className = 'hd-r-py';
+          rPy.textContent = r.p;
+          const ol = document.createElement('ol');
+          ol.className = 'zh';
+          ol.setAttribute('lang', 'zh-CN');
+          r.d.forEach((line) => {
+            const li = document.createElement('li');
+            li.textContent = line;
+            ol.appendChild(li);
+          });
+          wrap.appendChild(rPy);
+          wrap.appendChild(ol);
+          defsEl.appendChild(wrap);
+        });
+      } else {
+        const p = document.createElement('p');
+        p.className = 'muted';
+        p.style.margin = '8px 0';
+        p.textContent = 'Detailed dictionary entry not available for this character.';
+        defsEl.appendChild(p);
+      }
+    };
+
+    speakBtn.addEventListener('click', () => {
+      if (currentChar && window.speakChinese) window.speakChinese(currentChar);
+    });
+    closeBtn.addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', (e) => {
+      if (e.target === dlg) dlg.close();
+    });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (input.value.trim()) {
+        window.openHanzi(input.value);
+        input.value = '';
+      }
+    });
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest && e.target.closest('[data-hanzi]');
+      if (!btn) return;
+      window.openHanzi(btn.dataset.hanzi);
+    });
+  })();
+</script>

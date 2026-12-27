@@ -1,0 +1,521 @@
+---
+import GameLayout from '../../layouts/GameLayout.astro';
+import Speak from '../../components/Speak.astro';
+import CharFacts from '../../components/CharFacts.astro';
+import chainExample from '../../data/chain-example.json';
+
+type ChainExampleItem = { w: string; p: string; exp: string };
+const exampleChain = chainExample as ChainExampleItem[];
+---
+
+<GameLayout
+  slug="idiom-chain"
+  title="Idiom Chain"
+  seoTitle="Chinese Idiom Chain Game (成语接龙): Play Online with Pinyin & Definitions"
+  description="Play 成语接龙 (Chinese Idiom Chain) against the computer using 5,000+ HSK 1–5 idioms. Choose from 4 options or type your own, toggle homophone matching (同音), and click any character for its 新华字典 definition."
+  zhName="成语接龙"
+  level="HSK 2–5"
+  skill="Idioms & vocabulary"
+>
+  <div slot="game" id="chain-app">
+    <div class="game-bar">
+      <div class="seg" role="group" aria-label="Idiom difficulty">
+        <button type="button" class="seg-btn" data-max="3">HSK 1–3</button>
+        <button type="button" class="seg-btn" data-max="4">HSK 1–4</button>
+        <button type="button" class="seg-btn is-active" data-max="5">HSK 1–5</button>
+      </div>
+      <div class="seg" role="group" aria-label="Input mode">
+        <button type="button" class="seg-btn is-active" data-input="choice">4 choices</button>
+        <button type="button" class="seg-btn" data-input="type">Type</button>
+      </div>
+      <div class="game-stats">
+        <span>Chain: <strong id="c-len">1</strong></span>
+        <span>Best: <strong id="c-best">0</strong></span>
+      </div>
+      <button type="button" class="btn-secondary" id="c-restart">New chain</button>
+    </div>
+
+    <div class="chain-controls">
+      <label class="chain-toggle">
+        <input type="checkbox" id="c-pinyin-mode" />
+        <span>Same pinyin ok (同音) — match by sound ignoring tones</span>
+      </label>
+    </div>
+
+    <p class="muted" id="c-status" style="text-align:center;margin:12px 0">Loading 5,000+ Chinese idioms…</p>
+
+    <div id="c-stage" hidden>
+      <ol class="chain-history" id="c-history" aria-live="polite"></ol>
+
+      <div class="chain-turn" id="c-turn">
+        <p class="chain-prompt" id="c-prompt"></p>
+
+        <div id="c-choice-box" class="chain-choices" role="group" aria-label="Choose next idiom"></div>
+
+        <form id="c-type-form" class="chain-type-form" hidden>
+          <label class="visually-hidden" for="c-input">Enter a 4-character idiom</label>
+          <input id="c-input" type="text" maxlength="4" placeholder="Enter 4-character idiom" autocomplete="off" />
+          <button type="submit" class="btn-primary">Submit</button>
+          <button type="button" class="btn-secondary" id="c-hint">Hint</button>
+        </form>
+
+        <p class="quiz-feedback" id="c-fb" hidden aria-live="polite"></p>
+      </div>
+
+      <p class="game-banner" id="c-banner" hidden></p>
+    </div>
+  </div>
+
+  <Fragment slot="guide">
+    <h2>How to play Idiom Chain (成语接龙 chéngyǔ jiēlóng)</h2>
+    <p>
+      Idiom Chain is one of the most popular word games in China. Every four-character idiom must begin with the <strong>last character</strong> of
+      the previous idiom — for example: <strong>一心一意 → 意气风发 → 发扬光大</strong>.
+    </p>
+    <ul>
+      <li><strong>Exact character mode (default):</strong> the new idiom must start with the exact same hanzi.</li>
+      <li><strong>Same pinyin mode (同音):</strong> relaxes the rule so matching the same syllable (ignoring tones) is accepted — great for building longer chains.</li>
+      <li><strong>4 choices vs. Type:</strong> play with no Chinese keyboard in 4-choice mode, or switch to Type mode to test your active recall.</li>
+      <li><strong>Click any character</strong> inside the chain to open its 新华字典 definition card with radical, strokes and readings.</li>
+    </ul>
+
+    <h2>Example chain</h2>
+    <p>Here is a short sample chain from our idiom database. Click any speaker icon to hear it or any radical/stroke chip to inspect a character:</p>
+    <div class="table-scroll">
+      <table class="glance">
+        <thead>
+          <tr><th>Step</th><th>Idiom</th><th>Pinyin</th><th>Radical · strokes</th><th>Explanation (中文)</th></tr>
+        </thead>
+        <tbody>
+          {
+            exampleChain.map((it, i) => (
+              <tr>
+                <td>{i + 1}</td>
+                <td class="zh" lang="zh-CN">
+                  {it.w} <Speak text={it.w} />
+                </td>
+                <td>{it.p}</td>
+                <td><CharFacts text={it.w} /></td>
+                <td class="zh" lang="zh-CN">{it.exp}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </Fragment>
+</GameLayout>
+
+<script>
+  type IdiomTuple = [string, string, number, number]; // [word, pinyin, maxHsk, isCurated]
+
+  const BEST_KEY = 'idiomChainBest';
+  const app = document.getElementById('chain-app')!;
+  const lenEl = document.getElementById('c-len')!;
+  const bestEl = document.getElementById('c-best')!;
+  const statusEl = document.getElementById('c-status')!;
+  const stageEl = document.getElementById('c-stage')!;
+  const historyEl = document.getElementById('c-history')!;
+  const turnEl = document.getElementById('c-turn')!;
+  const promptEl = document.getElementById('c-prompt')!;
+  const choiceBox = document.getElementById('c-choice-box')!;
+  const typeForm = document.getElementById('c-type-form') as HTMLFormElement;
+  const inputEl = document.getElementById('c-input') as HTMLInputElement;
+  const hintBtn = document.getElementById('c-hint') as HTMLButtonElement;
+  const fb = document.getElementById('c-fb')!;
+  const banner = document.getElementById('c-banner')!;
+  const pinyinToggle = document.getElementById('c-pinyin-mode') as HTMLInputElement;
+
+  let allIdioms: IdiomTuple[] = [];
+  let byWord = new Map<string, IdiomTuple>();
+  const expCache = new Map<number, Record<string, string>>();
+
+  let maxHsk = 5;
+  let inputMode: 'choice' | 'type' = 'choice';
+  let allowPinyin = false;
+  let activePool: IdiomTuple[] = [];
+  let chain: { item: IdiomTuple; who: 'Start' | 'You' | 'Computer' }[] = [];
+  let used = new Set<string>();
+  let busy = false;
+  let gameOver = false;
+  let best = Number(localStorage.getItem(BEST_KEY) || '0');
+  bestEl.textContent = String(best);
+
+  const shuffle = <T,>(arr: T[]) => {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+
+  function stripTone(syllable: string): string {
+    return syllable
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/ü/g, 'v')
+      .toLowerCase()
+      .trim();
+  }
+  function tonelessFirst(pinyin: string): string {
+    const parts = pinyin.trim().split(/\s+/);
+    return stripTone(parts[0] || '');
+  }
+  function tonelessLast(pinyin: string): string {
+    const parts = pinyin.trim().split(/\s+/);
+    return stripTone(parts[parts.length - 1] || '');
+  }
+
+  function getNextOptions(current: IdiomTuple, usedSet: Set<string>, byPinyin: boolean, pool: IdiomTuple[]): IdiomTuple[] {
+    const targetChar = [...current[0]][3];
+    const targetPy = tonelessLast(current[1]);
+    return pool.filter((item) => {
+      if (usedSet.has(item[0])) return false;
+      if (byPinyin) return tonelessFirst(item[1]) === targetPy;
+      return [...item[0]][0] === targetChar;
+    });
+  }
+
+  async function loadExplanation(word: string): Promise<string> {
+    const shard = word.codePointAt(0)! % 16;
+    if (!expCache.has(shard)) {
+      try {
+        const res = await fetch(`/data/idioms/exp-${shard}.json`);
+        expCache.set(shard, res.ok ? await res.json() : {});
+      } catch {
+        expCache.set(shard, {});
+      }
+    }
+    return expCache.get(shard)?.[word] || '';
+  }
+
+  function updateBest() {
+    lenEl.textContent = String(chain.length);
+    if (chain.length > best) {
+      best = chain.length;
+      bestEl.textContent = String(best);
+      localStorage.setItem(BEST_KEY, String(best));
+    }
+  }
+
+  function showFeedback(text: string, ok: boolean) {
+    fb.textContent = text;
+    fb.classList.toggle('ok', ok);
+    fb.hidden = false;
+  }
+
+  function hideFeedback() {
+    fb.hidden = true;
+    fb.textContent = '';
+  }
+
+  async function appendChainCard(item: IdiomTuple, who: 'Start' | 'You' | 'Computer', linkFirstChar: boolean) {
+    const li = document.createElement('li');
+    li.className = `chain-item chain-${who.toLowerCase()}`;
+
+    const head = document.createElement('div');
+    head.className = 'chain-item-head';
+
+    const badge = document.createElement('span');
+    badge.className = `tag ${who === 'You' ? '' : 'tag-soft'}`;
+    badge.textContent = who;
+    head.appendChild(badge);
+
+    const charsWrap = document.createElement('div');
+    charsWrap.className = 'chain-chars zh';
+    charsWrap.setAttribute('lang', 'zh-CN');
+    [...item[0]].forEach((ch, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chain-char';
+      if ((linkFirstChar && idx === 0) || idx === 3) {
+        btn.classList.add('is-link');
+      }
+      btn.dataset.hanzi = ch;
+      btn.setAttribute('aria-label', `Look up character ${ch}`);
+      btn.title = `Click for ${ch} definition`;
+      btn.textContent = ch;
+      charsWrap.appendChild(btn);
+    });
+    head.appendChild(charsWrap);
+
+    const py = document.createElement('span');
+    py.className = 'chain-py';
+    py.textContent = item[1];
+    head.appendChild(py);
+
+    const speak = document.createElement('button');
+    speak.type = 'button';
+    speak.className = 'speak';
+    speak.dataset.speak = item[0];
+    speak.setAttribute('aria-label', `Play pronunciation: ${item[0]}`);
+    speak.title = 'Listen';
+    speak.innerHTML =
+      '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M3 10v4h4l5 4V6L7 10H3zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"></path></svg>';
+    head.appendChild(speak);
+
+    li.appendChild(head);
+
+    const expEl = document.createElement('p');
+    expEl.className = 'chain-exp zh muted';
+    expEl.setAttribute('lang', 'zh-CN');
+    expEl.textContent = 'Loading definition…';
+    li.appendChild(expEl);
+
+    historyEl.appendChild(li);
+    li.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+    const exp = await loadExplanation(item[0]);
+    expEl.textContent = exp || 'Click any character above to inspect its 新华字典 definition.';
+  }
+
+  function renderTurn() {
+    if (gameOver || !chain.length) return;
+    const current = chain[chain.length - 1].item;
+    const lastChar = [...current[0]][3];
+    const lastPy = tonelessLast(current[1]);
+    const valid = getNextOptions(current, used, allowPinyin, activePool);
+
+    if (valid.length === 0) {
+      gameOver = true;
+      turnEl.hidden = true;
+      banner.textContent = `No more unused idioms start with ${allowPinyin ? `“${lastPy}”` : `“${lastChar}”`} in this level pool! Final chain length: ${chain.length}.`;
+      banner.hidden = false;
+      return;
+    }
+
+    turnEl.hidden = false;
+    banner.hidden = true;
+    promptEl.innerHTML = '';
+    promptEl.appendChild(document.createTextNode(allowPinyin ? 'Pick or enter an idiom starting with pinyin ' : 'Pick or enter an idiom starting with '));
+    const highlight = document.createElement('strong');
+    highlight.className = allowPinyin ? 'chain-target' : 'chain-target zh';
+    highlight.textContent = allowPinyin ? lastPy : lastChar;
+    promptEl.appendChild(highlight);
+    if (!allowPinyin) {
+      promptEl.appendChild(document.createTextNode(` (${lastPy})`));
+    }
+    const countSpan = document.createElement('span');
+    countSpan.className = 'muted';
+    countSpan.style.fontSize = '0.9rem';
+    countSpan.textContent = ` · ${valid.length} possible in pool`;
+    promptEl.appendChild(countSpan);
+
+    if (inputMode === 'choice') {
+      choiceBox.hidden = false;
+      typeForm.hidden = true;
+      buildChoices(valid, current);
+    } else {
+      choiceBox.hidden = true;
+      typeForm.hidden = false;
+      inputEl.value = '';
+      inputEl.focus();
+    }
+  }
+
+  function buildChoices(valid: IdiomTuple[], current: IdiomTuple) {
+    choiceBox.innerHTML = '';
+    const lastChar = [...current[0]][3];
+    const lastPy = tonelessLast(current[1]);
+
+    // Prefer a correct answer that also has at least one follow-up move.
+    const withFollowUp = valid.filter((v) => {
+      const nextUsed = new Set(used);
+      nextUsed.add(v[0]);
+      return getNextOptions(v, nextUsed, allowPinyin, activePool).length > 0;
+    });
+    const correctPool = withFollowUp.length ? withFollowUp : valid;
+    const correct = correctPool[Math.floor(Math.random() * correctPool.length)];
+
+    const distractors: IdiomTuple[] = [];
+    const shuffledPool = shuffle(activePool);
+    for (const item of shuffledPool) {
+      if (used.has(item[0]) || item[0] === correct[0]) continue;
+      const matches = allowPinyin ? tonelessFirst(item[1]) === lastPy : [...item[0]][0] === lastChar;
+      if (matches) continue;
+      distractors.push(item);
+      if (distractors.length === 3) break;
+    }
+
+    shuffle([correct, ...distractors]).forEach((opt) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chain-opt';
+      const wSpan = document.createElement('span');
+      wSpan.className = 'zh';
+      wSpan.setAttribute('lang', 'zh-CN');
+      wSpan.textContent = opt[0];
+      const pSpan = document.createElement('span');
+      pSpan.className = 'muted';
+      pSpan.textContent = opt[1];
+      btn.appendChild(wSpan);
+      btn.appendChild(pSpan);
+
+      btn.addEventListener('click', () => {
+        if (busy || gameOver) return;
+        const ok = opt[0] === correct[0];
+        if (!ok) {
+          btn.classList.add('is-wrong');
+          btn.disabled = true;
+          showFeedback(
+            allowPinyin
+              ? `${opt[0]} (${opt[1]}) does not start with pinyin “${lastPy}”. Try another.`
+              : `${opt[0]} does not start with “${lastChar}”. Try another.`,
+            false,
+          );
+          return;
+        }
+        btn.classList.add('is-right');
+        acceptPlayerMove(opt);
+      });
+      choiceBox.appendChild(btn);
+    });
+  }
+
+  async function acceptPlayerMove(item: IdiomTuple) {
+    busy = true;
+    hideFeedback();
+    choiceBox.querySelectorAll<HTMLButtonElement>('button').forEach((b) => (b.disabled = true));
+    chain.push({ item, who: 'You' });
+    used.add(item[0]);
+    updateBest();
+    await appendChainCard(item, 'You', true);
+
+    setTimeout(async () => {
+      if (gameOver) return;
+      const computerMoves = getNextOptions(item, used, allowPinyin, activePool);
+      if (computerMoves.length === 0) {
+        gameOver = true;
+        busy = false;
+        turnEl.hidden = true;
+        banner.textContent = `You win! The computer could not continue after ${item[0]}. Final chain length: ${chain.length}.`;
+        banner.hidden = false;
+        return;
+      }
+
+      // Prefer a computer reply that leaves the player at least 1 valid option.
+      const polite = computerMoves.filter((m) => {
+        const tempUsed = new Set(used);
+        tempUsed.add(m[0]);
+        return getNextOptions(m, tempUsed, allowPinyin, activePool).length > 0;
+      });
+      const pickPool = polite.length ? polite : computerMoves;
+      const pick = pickPool[Math.floor(Math.random() * pickPool.length)];
+      chain.push({ item: pick, who: 'Computer' });
+      used.add(pick[0]);
+      updateBest();
+      await appendChainCard(pick, 'Computer', true);
+      busy = false;
+      renderTurn();
+    }, 400);
+  }
+
+  function startRound() {
+    if (!allIdioms.length) return;
+    activePool = allIdioms.filter((i) => i[2] <= maxHsk);
+    chain = [];
+    used = new Set();
+    busy = false;
+    gameOver = false;
+    historyEl.innerHTML = '';
+    banner.hidden = true;
+    hideFeedback();
+
+    // Pick a curated starter with >= 2 continuations; fall back to any pool idiom with >= 2 continuations.
+    const curatedStarters = shuffle(activePool.filter((i) => i[3] === 1 && getNextOptions(i, new Set([i[0]]), allowPinyin, activePool).length >= 2));
+    const fallbackStarters = shuffle(activePool.filter((i) => getNextOptions(i, new Set([i[0]]), allowPinyin, activePool).length >= 2));
+    const starter = curatedStarters[0] || fallbackStarters[0] || activePool[0];
+    if (!starter) return;
+
+    chain.push({ item: starter, who: 'Start' });
+    used.add(starter[0]);
+    updateBest();
+    appendChainCard(starter, 'Start', false);
+    renderTurn();
+  }
+
+  typeForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (busy || gameOver || !chain.length) return;
+    const raw = inputEl.value.trim();
+    if ([...raw].length !== 4) {
+      showFeedback('Please enter a 4-character Chinese idiom.', false);
+      return;
+    }
+    const found = byWord.get(raw);
+    if (!found) {
+      showFeedback(`“${raw}” was not found in our idiom database. Check the characters or try Hint.`, false);
+      return;
+    }
+    if (used.has(found[0])) {
+      showFeedback(`“${found[0]}” has already been used in this chain.`, false);
+      return;
+    }
+    const current = chain[chain.length - 1].item;
+    const lastChar = [...current[0]][3];
+    const lastPy = tonelessLast(current[1]);
+    const matches = allowPinyin ? tonelessFirst(found[1]) === lastPy : [...found[0]][0] === lastChar;
+    if (!matches) {
+      showFeedback(
+        allowPinyin
+          ? `“${found[0]}” (${found[1]}) does not start with pinyin “${lastPy}”.`
+          : `“${found[0]}” starts with “${[...found[0]][0]}”, not “${lastChar}”.`,
+        false,
+      );
+      return;
+    }
+    acceptPlayerMove(found);
+  });
+
+  hintBtn.addEventListener('click', () => {
+    if (gameOver || !chain.length) return;
+    const current = chain[chain.length - 1].item;
+    const options = getNextOptions(current, used, allowPinyin, activePool);
+    if (!options.length) return;
+    const sample = options[Math.floor(Math.random() * options.length)];
+    showFeedback(`Hint: try starting with ${[...sample[0]].slice(0, 2).join('')}__ (${sample[1]}).`, true);
+  });
+
+  app.querySelectorAll<HTMLButtonElement>('[data-max]').forEach((b) => {
+    b.addEventListener('click', () => {
+      app.querySelectorAll('[data-max]').forEach((x) => x.classList.remove('is-active'));
+      b.classList.add('is-active');
+      maxHsk = Number(b.dataset.max);
+      startRound();
+    });
+  });
+
+  app.querySelectorAll<HTMLButtonElement>('[data-input]').forEach((b) => {
+    b.addEventListener('click', () => {
+      app.querySelectorAll('[data-input]').forEach((x) => x.classList.remove('is-active'));
+      b.classList.add('is-active');
+      inputMode = b.dataset.input === 'type' ? 'type' : 'choice';
+      hideFeedback();
+      renderTurn();
+    });
+  });
+
+  pinyinToggle.addEventListener('change', () => {
+    allowPinyin = pinyinToggle.checked;
+    hideFeedback();
+    renderTurn();
+  });
+
+  document.getElementById('c-restart')!.addEventListener('click', startRound);
+
+  async function init() {
+    try {
+      const res = await fetch('/data/idioms/chain.json');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      allIdioms = await res.json();
+      byWord = new Map(allIdioms.map((i) => [i[0], i]));
+      statusEl.hidden = true;
+      stageEl.hidden = false;
+      startRound();
+    } catch {
+      statusEl.textContent = 'Could not load the idiom database. Please refresh the page.';
+    }
+  }
+  init();
+</script>

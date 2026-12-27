@@ -1,0 +1,33 @@
+---
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { getPairs } from '../../lib/pairs';
+import { breadcrumbLd } from '../../lib/seo';
+
+const pairs = await getPairs();
+const levels = [...new Set(pairs.map((p) => p.data.hsk))]
+  .sort((a, b) => a - b)
+  .map((lvl) => ({ lvl, count: pairs.filter((p) => p.data.hsk === lvl).length }));
+const crumbs = [
+  { name: 'Home', href: '/' },
+  { name: 'HSK levels', href: '/level/' },
+];
+---
+
+<Base
+  title="Confusing Chinese Words by HSK Level"
+  description="Find easily confused Chinese word pairs that match your HSK level, from beginner to intermediate."
+  jsonLd={breadcrumbLd(crumbs)}
+>
+  <Breadcrumbs items={crumbs} />
+  <h1>Browse by HSK level</h1>
+  <ul class="list-links">
+    {
+      levels.map((l) => (
+        <li>
+          <a href={`/level/hsk-${l.lvl}/`}>HSK {l.lvl}</a> <span class="muted">({l.count} pairs)</span>
+        </li>
+      ))
+    }
+  </ul>
+</Base>

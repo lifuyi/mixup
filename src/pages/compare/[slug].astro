@@ -1,0 +1,182 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Speak from '../../components/Speak.astro';
+import Quiz from '../../components/Quiz.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import PairCard from '../../components/PairCard.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { getPairs, formatDate, type Pair } from '../../lib/pairs';
+import { abs, breadcrumbLd, organizationLd } from '../../lib/seo';
+import { SITE, CATEGORIES } from '../../site.config';
+
+export async function getStaticPaths() {
+  const pairs = await getPairs();
+  return pairs.map((pair) => ({
+    params: { slug: pair.id },
+    props: { pair, all: pairs },
+  }));
+}
+
+interface Props {
+  pair: Pair;
+  all: Pair[];
+}
+const { pair, all } = Astro.props;
+const d = pair.data;
+const { Content } = await render(pair);
+const cat = CATEGORIES[d.category];
+
+// Related: explicit list first, then same category, max 4.
+const explicit = d.related.map((id) => all.find((p) => p.id === id)).filter((p): p is Pair => Boolean(p));
+const sameCat = all.filter((p) => p.id !== pair.id && p.data.category === d.category && !explicit.includes(p));
+const related = [...explicit, ...sameCat].slice(0, 4);
+
+const crumbs = [
+  { name: 'Home', href: '/' },
+  { name: cat.short, href: `/category/${d.category}/` },
+  { name: d.title, href: `/compare/${pair.id}/` },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: d.seoTitle,
+    description: d.description,
+    inLanguage: 'en',
+    datePublished: d.published.toISOString(),
+    dateModified: d.reviewed.toISOString(),
+    author: { '@type': 'Person', name: SITE.author, url: abs('/about/') },
+    publisher: organizationLd,
+    mainEntityOfPage: abs(`/compare/${pair.id}/`),
+    about: d.words.map((w) => ({ '@type': 'Thing', name: `${w.hanzi} (${w.pinyin})` })),
+    educationalLevel: `HSK ${d.hsk}`,
+  },
+  breadcrumbLd(crumbs),
+];
+---
+
+<Base title={d.seoTitle} description={d.description} jsonLd={jsonLd} ogType="article">
+  <article class="pair">
+    <Breadcrumbs items={crumbs} />
+    <header class="pair-head">
+      <h1>{d.seoTitle}</h1>
+      <p class="meta muted">
+        <span class="tag">HSK {d.hsk}</span>
+        <a class="tag tag-soft" href={`/category/${d.category}/`}>{cat.short}</a>
+        <span>Last reviewed {formatDate(d.reviewed)}</span>
+      </p>
+      <div class="word-row">
+        {
+          d.words.map((w) => (
+            <div class="word">
+              <span class="word-hanzi zh" lang="zh-CN">
+                {w.hanzi}
+              </span>
+              <span class="word-py">
+                {w.pinyin} <Speak text={w.hanzi} />
+              </span>
+              <span class="word-gloss">{w.gloss}</span>
+            </div>
+          ))
+        }
+      </div>
+    </header>
+
+    <section class="quick" aria-labelledby="quick-title">
+      <h2 id="quick-title">Quick answer</h2>
+      <p>{d.quickAnswer}</p>
+    </section>
+
+    <section aria-labelledby="glance-title">
+      <h2 id="glance-title">At a glance</h2>
+      <div class="table-scroll">
+        <table class="glance">
+          <thead>
+            <tr>{d.glance.headers.map((h) => <th scope="col">{h}</th>)}</tr>
+          </thead>
+          <tbody>
+            {
+              d.glance.rows.map((row) => (
+                <tr>
+                  {row.map((cell, i) => (i === 0 ? <th scope="row">{cell}</th> : <td>{cell}</td>))}
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <AdSlot slot="" />
+
+    <section class="prose">
+      <Content />
+    </section>
+
+    <AdSlot slot="" />
+
+    <section aria-labelledby="examples-title">
+      <h2 id="examples-title">Example sentences</h2>
+      <ul class="examples">
+        {
+          d.examples.map((ex) => (
+            <li class="example">
+              <p class="ex-zh zh" lang="zh-CN">
+                {ex.zh} <Speak text={ex.zh} />
+              </p>
+              <p class="ex-py">{ex.py}</p>
+              <p class="ex-en">{ex.en}</p>
+              {ex.note && <p class="ex-note">{ex.note}</p>}
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section aria-labelledby="mistakes-title">
+      <h2 id="mistakes-title">Common mistakes</h2>
+      <ul class="mistakes">
+        {
+          d.mistakes.map((m) => (
+            <li class="mistake">
+              <p class="wrong zh" lang="zh-CN">
+                <span class="mark" aria-label="Incorrect">✗</span> {m.wrong}
+              </p>
+              <p class="right zh" lang="zh-CN">
+                <span class="mark" aria-label="Correct">✓</span> {m.right} <Speak text={m.right} />
+              </p>
+              <p class="ex-py">{m.py}</p>
+              <p class="ex-en">{m.en}</p>
+              <p class="why">
+                <strong>Why:</strong> {m.why}
+              </p>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <Quiz questions={d.quiz} />
+
+    <AdSlot slot="" />
+
+    {
+      related.length > 0 && (
+        <section aria-labelledby="related-title">
+          <h2 id="related-title">Related pairs</h2>
+          <div class="cards">
+            {related.map((p) => (
+              <PairCard pair={p} />
+            ))}
+          </div>
+        </section>
+      )
+    }
+
+    <p class="byline muted">
+      Written and reviewed by <a href="/about/">{SITE.author}</a>. Spotted an error? <a href="/contact/">Tell us</a>.
+    </p>
+  </article>
+</Base>

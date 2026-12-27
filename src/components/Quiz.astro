@@ -1,0 +1,93 @@
+---
+interface Question {
+  q: string;
+  en: string;
+  options: string[];
+  answer: number;
+  explain: string;
+}
+interface Props {
+  questions: Question[];
+}
+const { questions } = Astro.props;
+---
+
+<section class="quiz" aria-labelledby="quiz-title" data-quiz>
+  <h2 id="quiz-title">Quick quiz</h2>
+  <p class="muted">Pick the word that fits. You get an explanation after each answer.</p>
+  <ol class="quiz-list">
+    {
+      questions.map((item, i) => (
+        <li class="quiz-item" data-answer={item.answer}>
+          <p class="quiz-q zh" lang="zh-CN">
+            {item.q}
+          </p>
+          <p class="quiz-en muted">{item.en}</p>
+          <div class="quiz-options" role="group" aria-label={`Question ${i + 1} options`}>
+            {item.options.map((opt, j) => (
+              <button type="button" class="quiz-opt zh" data-index={j} lang="zh-CN">
+                {opt}
+              </button>
+            ))}
+          </div>
+          <p class="quiz-feedback" aria-live="polite" hidden>
+            <span class="verdict" />
+            {item.explain}
+          </p>
+        </li>
+      ))
+    }
+  </ol>
+  <p class="quiz-score" aria-live="polite" hidden></p>
+  <button type="button" class="btn-secondary quiz-reset" hidden>Try again</button>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-quiz]').forEach((quiz) => {
+    const items = [...quiz.querySelectorAll<HTMLElement>('.quiz-item')];
+    const score = quiz.querySelector<HTMLElement>('.quiz-score')!;
+    const reset = quiz.querySelector<HTMLButtonElement>('.quiz-reset')!;
+    let answered = 0;
+    let correct = 0;
+
+    items.forEach((item) => {
+      const answer = Number(item.dataset.answer);
+      const fb = item.querySelector<HTMLElement>('.quiz-feedback')!;
+      const verdict = fb.querySelector<HTMLElement>('.verdict')!;
+      item.querySelectorAll<HTMLButtonElement>('.quiz-opt').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (item.dataset.done) return;
+          item.dataset.done = '1';
+          const ok = Number(btn.dataset.index) === answer;
+          answered++;
+          if (ok) correct++;
+          btn.classList.add(ok ? 'is-right' : 'is-wrong');
+          item.querySelectorAll<HTMLButtonElement>('.quiz-opt')[answer].classList.add('is-right');
+          item.querySelectorAll<HTMLButtonElement>('.quiz-opt').forEach((b) => (b.disabled = true));
+          verdict.textContent = ok ? 'Correct. ' : 'Not quite. ';
+          fb.classList.toggle('ok', ok);
+          fb.hidden = false;
+          if (answered === items.length) {
+            score.textContent = `You got ${correct} out of ${items.length}.`;
+            score.hidden = false;
+            reset.hidden = false;
+          }
+        });
+      });
+    });
+
+    reset.addEventListener('click', () => {
+      answered = correct = 0;
+      items.forEach((item) => {
+        delete item.dataset.done;
+        item.querySelector<HTMLElement>('.quiz-feedback')!.hidden = true;
+        item.querySelectorAll<HTMLButtonElement>('.quiz-opt').forEach((b) => {
+          b.disabled = false;
+          b.classList.remove('is-right', 'is-wrong');
+        });
+      });
+      score.hidden = reset.hidden = true;
+      items[0]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  });
+</script>

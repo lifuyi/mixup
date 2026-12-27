@@ -1,0 +1,147 @@
+---
+import Base from '../layouts/Base.astro';
+import PairCard from '../components/PairCard.astro';
+import AdSlot from '../components/AdSlot.astro';
+import { getPairs } from '../lib/pairs';
+import { GAMES } from '../data/vocab';
+import { SITE, CATEGORIES, type CategoryKey } from '../site.config';
+
+const pairs = await getPairs();
+const groups = (Object.keys(CATEGORIES) as CategoryKey[])
+  .map((key) => ({ key, ...CATEGORIES[key], items: pairs.filter((p) => p.data.category === key) }))
+  .filter((g) => g.items.length > 0);
+
+const coreSlugs = new Set(['hanzi-match', 'hanzi-guess', 'tone-challenge', 'hsk-sprint']);
+const coreGames = GAMES.filter((g) => coreSlugs.has(g.slug));
+const moreGames = GAMES.filter((g) => !coreSlugs.has(g.slug));
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: SITE.name,
+  url: SITE.url,
+  description: SITE.description,
+  inLanguage: 'en',
+};
+---
+
+<Base title={`${SITE.name}: Confusable Chinese Words & Character Learning Games`} description={SITE.description} jsonLd={jsonLd}>
+  <section class="hero">
+    <h1>Master Chinese characters and the words learners mix up</h1>
+    <p class="lead">
+      Clear side-by-side English explanations of confusing Chinese words like 再 vs 又 and 会 vs 能 vs 可以, paired with HSK 1–5 character
+      recognition games and clickable 新华字典 character definitions.
+    </p>
+    <div class="hero-actions">
+      <a class="btn-primary" href="#all-pairs">Browse confusable words</a>
+      <a class="btn-secondary" href="#games">Practice characters (HSK 1–5)</a>
+    </div>
+  </section>
+
+  <section id="all-pairs" aria-labelledby="all-title">
+    <h2 id="all-title">Confusable Chinese Words Explained</h2>
+    <p class="muted">Each guide gives a 30-second answer, comparison table, example sentences with audio, common mistakes and a quiz.</p>
+    <label class="search">
+      <span class="visually-hidden">Search pairs</span>
+      <input type="search" id="pair-search" placeholder="Search by character, pinyin or meaning, e.g. zai, 能, again" autocomplete="off" />
+    </label>
+    {
+      groups.map((g) => (
+        <div class="group" data-group>
+          <h3>
+            <a href={`/category/${g.key}/`}>{g.name}</a>
+          </h3>
+          <p class="muted">{g.description}</p>
+          <div class="cards">
+            {g.items.map((p) => (
+              <PairCard pair={p} />
+            ))}
+          </div>
+        </div>
+      ))
+    }
+    <p id="no-results" class="muted" hidden>No pairs match that search yet. <a href="/contact/">Suggest one</a>.</p>
+  </section>
+
+  <AdSlot slot="" />
+
+  <section id="games" aria-labelledby="games-title">
+    <div class="section-head">
+      <h2 id="games-title">Character &amp; HSK Practice Games</h2>
+      <a href="/games/">All games →</a>
+    </div>
+    <p class="muted">Build fast hanzi, pinyin and tone recognition across 4,200+ HSK 1–5 words — no Chinese keyboard needed.</p>
+    <div class="cards">
+      {
+        coreGames.map((g) => (
+          <a class="card" href={`/games/${g.slug}/`}>
+            <span class="card-title">{g.name}</span>
+            <span class="card-py zh" lang="zh-CN">
+              {g.zh}
+            </span>
+            <span class="card-gloss">{g.tagline}</span>
+            <span class="card-meta">
+              <span class="tag">{g.level}</span>
+              <span class="tag tag-soft">{g.skill}</span>
+            </span>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+
+  <section id="more-games" aria-labelledby="more-games-title">
+    <div class="section-head">
+      <h2 id="more-games-title">More Games</h2>
+      <a href="/games/">View all {GAMES.length} games →</a>
+    </div>
+    <p class="muted">Ready for a cultural challenge? Practice classic four-character idioms (chéngyǔ) and link them end-to-end.</p>
+    <div class="cards">
+      {
+        moreGames.map((g) => (
+          <a class="card" href={`/games/${g.slug}/`}>
+            <span class="card-title">{g.name}</span>
+            <span class="card-py zh" lang="zh-CN">
+              {g.zh}
+            </span>
+            <span class="card-gloss">{g.tagline}</span>
+            <span class="card-meta">
+              <span class="tag">{g.level}</span>
+              <span class="tag tag-soft">{g.skill}</span>
+            </span>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="how" aria-labelledby="how-title">
+    <h2 id="how-title">Why confusable-word guides + character games work together</h2>
+    <ol>
+      <li><strong>Understand</strong> — when two words look the same in English, read the side-by-side guide to see the exact difference.</li>
+      <li><strong>Recognise</strong> — drill characters, tones and HSK 1–5 vocabulary in 2-minute rounds, and click any character for its 新华字典 card.</li>
+      <li><strong>Review</strong> — HSK Level Sprint mixes vocabulary with confusable-word questions so what you read actually sticks.</li>
+    </ol>
+    <p>Every guide and starter list is checked by hand. <a href="/methodology/">Read how we write and review content</a>.</p>
+  </section>
+</Base>
+
+<script>
+  const input = document.getElementById('pair-search') as HTMLInputElement | null;
+  const strip = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  input?.addEventListener('input', () => {
+    const q = strip(input.value);
+    let shown = 0;
+    document.querySelectorAll<HTMLElement>('[data-group]').forEach((g) => {
+      let visible = 0;
+      g.querySelectorAll<HTMLElement>('[data-search]').forEach((card) => {
+        const hit = !q || strip(card.dataset.search ?? '').includes(q);
+        card.hidden = !hit;
+        if (hit) visible++;
+      });
+      g.hidden = visible === 0;
+      shown += visible;
+    });
+    document.getElementById('no-results')!.hidden = shown > 0;
+  });
+</script>

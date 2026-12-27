@@ -1,0 +1,270 @@
+---
+import GameLayout from '../../layouts/GameLayout.astro';
+import Speak from '../../components/Speak.astro';
+import CharFacts from '../../components/CharFacts.astro';
+import hskSample from '../../data/hsk-sample.json';
+
+type SampleEntry = { count: number; words: { h: string; p: string; n: string; e: string; f: number }[] };
+const sampleByLevel = hskSample as Record<string, SampleEntry>;
+const levelKeys = ['1', '2', '3', '4', '5'];
+---
+
+<GameLayout
+  slug="hanzi-match"
+  title="Hanzi–Pinyin Match"
+  seoTitle="Hanzi–Pinyin Match Game (HSK 1–5): Pair Chinese Characters & Pinyin"
+  description="Match Chinese characters with their pinyin and English meanings across the full HSK 1–5 vocabulary (4,200+ words). Free, with audio and clickable character cards."
+  zhName="汉字连连看"
+  level="HSK 1–5"
+  skill="Reading & vocabulary"
+>
+  <div slot="game" id="match-app">
+    <div class="game-bar">
+      <div class="seg" role="group" aria-label="HSK level">
+        <button type="button" class="seg-btn is-active" data-hsk="1">HSK 1</button>
+        <button type="button" class="seg-btn" data-hsk="2">HSK 2</button>
+        <button type="button" class="seg-btn" data-hsk="3">HSK 3</button>
+        <button type="button" class="seg-btn" data-hsk="4">HSK 4</button>
+        <button type="button" class="seg-btn" data-hsk="5">HSK 5</button>
+      </div>
+      <div class="game-stats">
+        <span class="tag tag-soft" id="m-pool-count">503 words in HSK 1</span>
+        <span>Matched: <strong id="m-matched">0</strong>/6</span>
+        <span>Moves: <strong id="m-moves">0</strong></span>
+        <span>Time: <strong id="m-time">0s</strong></span>
+      </div>
+      <button type="button" class="btn-secondary" id="m-restart">New round</button>
+    </div>
+
+    <p class="muted" id="m-status" hidden style="text-align:center;margin:12px 0"></p>
+    <div class="match-grid" id="m-board" aria-live="polite"></div>
+    <p class="game-banner" id="m-banner" hidden></p>
+  </div>
+
+  <Fragment slot="guide">
+    <h2>How to play</h2>
+    <ol>
+      <li>Choose any level from <strong>HSK 1 to HSK 5</strong> above the board.</li>
+      <li>Click a <strong>Chinese character card</strong> and then its matching <strong>pinyin + English card</strong> (or in reverse order).</li>
+      <li>Clear all 6 pairs in as few moves as possible. Click <strong>New round</strong> to draw another random set from that level’s full word bank.</li>
+    </ol>
+
+    <h2>Why matching helps you remember hanzi</h2>
+    <p>
+      Many learners read pinyin first and skip the characters. Matching forces your brain to link the visual shape (for example <strong>准备</strong>)
+      directly to both its sound (<em>zhǔnbèi</em>) and meaning (<em>prepare</em>). Every matched pair is pronounced aloud automatically.
+    </p>
+
+    <h2>Study word list (HSK 1–5 top 20 per level)</h2>
+    <p>Click any radical/stroke chip to see its 新华字典 character card.</p>
+    <div class="study-accordions">
+      {
+        levelKeys.map((lv) => {
+          const entry = sampleByLevel[lv];
+          if (!entry) return null;
+          return (
+            <details class="study-details" open={lv === '1'}>
+              <summary>
+                HSK {lv} — top 20 of {entry.count} words
+              </summary>
+              <div class="table-scroll">
+                <table class="glance">
+                  <thead>
+                    <tr><th>Hanzi</th><th>Pinyin</th><th>English</th><th>Radical · strokes</th></tr>
+                  </thead>
+                  <tbody>
+                    {
+                      entry.words.map((w) => (
+                        <tr>
+                          <td class="zh" lang="zh-CN">
+                            {w.h} <Speak text={w.h} />
+                          </td>
+                          <td>{w.p}</td>
+                          <td>{w.e}</td>
+                          <td><CharFacts text={w.h} /></td>
+                        </tr>
+                      ))
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          );
+        })
+      }
+    </div>
+  </Fragment>
+</GameLayout>
+
+<script>
+  interface HskWord {
+    h: string;
+    p: string;
+    n: string;
+    e: string;
+    f: number;
+  }
+  const app = document.getElementById('match-app')!;
+  const board = document.getElementById('m-board')!;
+  const matchedEl = document.getElementById('m-matched')!;
+  const movesEl = document.getElementById('m-moves')!;
+  const timeEl = document.getElementById('m-time')!;
+  const poolCountEl = document.getElementById('m-pool-count')!;
+  const statusEl = document.getElementById('m-status')!;
+  const banner = document.getElementById('m-banner')!;
+
+  const hskCache = new Map<number, HskWord[]>();
+  let level = 1;
+  let selected: HTMLButtonElement | null = null;
+  let locked = false;
+  let moves = 0;
+  let matched = 0;
+  let seconds = 0;
+  let timer: number | undefined;
+  let roundToken = 0;
+
+  const shuffle = <T,>(arr: T[]) => {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+
+  async function loadLevel(lv: number): Promise<HskWord[]> {
+    if (hskCache.has(lv)) return hskCache.get(lv)!;
+    const res = await fetch(`/data/hsk/${lv}.json`);
+    if (!res.ok) throw new Error(`Failed to load HSK ${lv}`);
+    const data: HskWord[] = await res.json();
+    hskCache.set(lv, data);
+    return data;
+  }
+
+  function speakZh(text: string) {
+    (window as unknown as { speakChinese?: (t: string) => void }).speakChinese?.(text);
+  }
+
+  async function startRound() {
+    const token = ++roundToken;
+    clearInterval(timer);
+    selected = null;
+    locked = false;
+    moves = matched = seconds = 0;
+    matchedEl.textContent = '0';
+    movesEl.textContent = '0';
+    timeEl.textContent = '0s';
+    banner.hidden = true;
+    board.innerHTML = '';
+    statusEl.textContent = `Loading HSK ${level} words…`;
+    statusEl.hidden = false;
+
+    let words: HskWord[];
+    try {
+      words = await loadLevel(level);
+    } catch {
+      if (token !== roundToken) return;
+      statusEl.textContent = `Could not load HSK ${level} vocabulary. Please try again.`;
+      return;
+    }
+    if (token !== roundToken) return;
+
+    poolCountEl.textContent = `${words.length} words in HSK ${level}`;
+    statusEl.hidden = true;
+
+    // Pick 6 distinct words with distinct English glosses so every match is unambiguous.
+    const seenH = new Set<string>();
+    const seenE = new Set<string>();
+    const pool: HskWord[] = [];
+    for (const w of shuffle(words)) {
+      if (seenH.has(w.h) || seenE.has(w.e)) continue;
+      seenH.add(w.h);
+      seenE.add(w.e);
+      pool.push(w);
+      if (pool.length === 6) break;
+    }
+
+    const cards = shuffle(
+      pool.flatMap((v, idx) => [
+        { id: idx, type: 'zh', primary: v.h, sub: '', hanzi: v.h },
+        { id: idx, type: 'py', primary: v.p, sub: v.e, hanzi: v.h },
+      ]),
+    );
+
+    cards.forEach((c) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `match-card ${c.type === 'zh' ? 'is-zh zh' : 'is-py'}`;
+      btn.dataset.id = String(c.id);
+      btn.dataset.type = c.type;
+      btn.dataset.hanzi = c.hanzi;
+      const main = document.createElement('span');
+      main.className = 'mc-main';
+      main.textContent = c.primary;
+      btn.appendChild(main);
+      if (c.sub) {
+        const sub = document.createElement('span');
+        sub.className = 'mc-sub';
+        sub.textContent = c.sub;
+        btn.appendChild(sub);
+      }
+      btn.addEventListener('click', () => onPick(btn));
+      board.appendChild(btn);
+    });
+
+    timer = window.setInterval(() => {
+      seconds++;
+      timeEl.textContent = `${seconds}s`;
+    }, 1000);
+  }
+
+  function onPick(btn: HTMLButtonElement) {
+    if (locked || btn.classList.contains('is-done') || btn === selected) return;
+    btn.classList.add('is-picked');
+    if (!selected) {
+      selected = btn;
+      return;
+    }
+
+    moves++;
+    movesEl.textContent = String(moves);
+    const first = selected;
+    selected = null;
+
+    if (first.dataset.id === btn.dataset.id && first.dataset.type !== btn.dataset.type) {
+      first.classList.remove('is-picked');
+      btn.classList.remove('is-picked');
+      first.classList.add('is-done');
+      btn.classList.add('is-done');
+      first.disabled = btn.disabled = true;
+      matched++;
+      matchedEl.textContent = String(matched);
+      speakZh(btn.dataset.hanzi || '');
+      if (matched === 6) {
+        clearInterval(timer);
+        banner.textContent = `Round complete! 6 pairs matched in ${moves} moves and ${seconds}s.`;
+        banner.hidden = false;
+      }
+    } else {
+      locked = true;
+      first.classList.add('is-wrong');
+      btn.classList.add('is-wrong');
+      setTimeout(() => {
+        first.classList.remove('is-picked', 'is-wrong');
+        btn.classList.remove('is-picked', 'is-wrong');
+        locked = false;
+      }, 500);
+    }
+  }
+
+  app.querySelectorAll<HTMLButtonElement>('[data-hsk]').forEach((b) => {
+    b.addEventListener('click', () => {
+      app.querySelectorAll('[data-hsk]').forEach((x) => x.classList.remove('is-active'));
+      b.classList.add('is-active');
+      level = Number(b.dataset.hsk);
+      startRound();
+    });
+  });
+  document.getElementById('m-restart')!.addEventListener('click', startRound);
+  startRound();
+</script>

@@ -1,0 +1,35 @@
+---
+import Base from '../../layouts/Base.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { getPairs } from '../../lib/pairs';
+import { breadcrumbLd } from '../../lib/seo';
+import { CATEGORIES, type CategoryKey } from '../../site.config';
+
+const pairs = await getPairs();
+const cats = (Object.keys(CATEGORIES) as CategoryKey[])
+  .map((key) => ({ key, ...CATEGORIES[key], count: pairs.filter((p) => p.data.category === key).length }))
+  .filter((c) => c.count > 0);
+const crumbs = [
+  { name: 'Home', href: '/' },
+  { name: 'Categories', href: '/category/' },
+];
+---
+
+<Base
+  title="Categories of Confusing Chinese Words"
+  description="Browse easily confused Chinese words by type: grammar particles, modal verbs, question words, look-alike characters and sound-alike words."
+  jsonLd={breadcrumbLd(crumbs)}
+>
+  <Breadcrumbs items={crumbs} />
+  <h1>Browse by category</h1>
+  <ul class="list-links">
+    {
+      cats.map((c) => (
+        <li>
+          <a href={`/category/${c.key}/`}>{c.name}</a> <span class="muted">({c.count})</span>
+          <p class="muted">{c.description}</p>
+        </li>
+      ))
+    }
+  </ul>
+</Base>

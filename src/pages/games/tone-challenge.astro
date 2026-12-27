@@ -1,0 +1,297 @@
+---
+import GameLayout from '../../layouts/GameLayout.astro';
+import Speak from '../../components/Speak.astro';
+import CharFacts from '../../components/CharFacts.astro';
+import { TONE_ITEMS } from '../../data/vocab';
+---
+
+<GameLayout
+  slug="tone-challenge"
+  title="Tone Challenge"
+  seoTitle="Chinese Tone Challenge (HSK 1–5): Free Mandarin Tone Listening Game"
+  description="Train your ear on Mandarin’s four tones using classic minimal pairs or single-character words from HSK 1 to HSK 5. Click revealed characters for full 新华字典 cards."
+  zhName="声调挑战"
+  level="HSK 1–5"
+  skill="Listening & tones"
+>
+  <div slot="game" id="tone-app" data-items={JSON.stringify(TONE_ITEMS)}>
+    <div class="game-bar">
+      <div class="seg" role="group" aria-label="Word set">
+        <button type="button" class="seg-btn is-active" data-mode="pairs">Minimal pairs</button>
+        <button type="button" class="seg-btn" data-mode="1">HSK 1</button>
+        <button type="button" class="seg-btn" data-mode="2">HSK 2</button>
+        <button type="button" class="seg-btn" data-mode="3">HSK 3</button>
+        <button type="button" class="seg-btn" data-mode="4">HSK 4</button>
+        <button type="button" class="seg-btn" data-mode="5">HSK 5</button>
+      </div>
+      <div class="game-stats">
+        <span>Question: <strong id="t-num">1</strong>/<span id="t-total">10</span></span>
+        <span>Score: <strong id="t-score">0</strong></span>
+        <span>Streak: <strong id="t-streak">0</strong></span>
+      </div>
+      <button type="button" class="btn-secondary" id="t-restart">Restart</button>
+    </div>
+
+    <p class="muted" id="t-status" hidden style="text-align:center;margin:12px 0"></p>
+
+    <div class="tone-card" id="t-card">
+      <p class="muted" id="t-hint">Listen and choose the tone for:</p>
+      <div class="tone-prompt">
+        <span class="tone-plain" id="t-plain">ma</span>
+        <span class="tone-en muted" id="t-en">(mother)</span>
+      </div>
+      <button type="button" class="btn-primary" id="t-play">🔊 Play sound</button>
+      <p class="muted" id="t-no-audio" hidden style="font-size:0.88rem;margin-top:8px">
+        Your browser has no Mandarin voice installed — you can still use the meaning clue to test your tone memory.
+      </p>
+
+      <div class="tone-options" role="group" aria-label="Choose tone">
+        <button type="button" class="quiz-opt" data-tone="1">1st ( ā )</button>
+        <button type="button" class="quiz-opt" data-tone="2">2nd ( á )</button>
+        <button type="button" class="quiz-opt" data-tone="3">3rd ( ǎ )</button>
+        <button type="button" class="quiz-opt" data-tone="4">4th ( à )</button>
+      </div>
+
+      <div class="quiz-feedback" id="t-fb" hidden aria-live="polite"></div>
+      <button type="button" class="btn-secondary" id="t-next" hidden style="margin-top:12px">Next word →</button>
+    </div>
+    <p class="game-banner" id="t-banner" hidden></p>
+  </div>
+
+  <Fragment slot="guide">
+    <h2>Quick guide to Mandarin’s 4 tones</h2>
+    <div class="table-scroll">
+      <table class="glance">
+        <thead>
+          <tr><th>Tone</th><th>Mark</th><th>Pitch contour</th><th>Memory cue</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1st tone</td><td>ā (high flat)</td><td>5 → 5</td><td>High, steady, like singing a single note</td></tr>
+          <tr><td>2nd tone</td><td>á (rising)</td><td>3 → 5</td><td>Rising smoothly, like asking “What?”</td></tr>
+          <tr><td>3rd tone</td><td>ǎ (low dipping)</td><td>2 → 1 → 4</td><td>Deep and low in the throat (in speech, mostly stays low)</td></tr>
+          <tr><td>4th tone</td><td>à (falling)</td><td>5 → 1</td><td>Short and sharp drop, like a firm “No!”</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Why tones matter: classic minimal pairs</h2>
+    <p>
+      Changing the tone in Mandarin changes the word completely. Mixing up <strong>买 (mǎi, buy)</strong> and <strong>卖 (mài, sell)</strong>, or
+      <strong>汤 (tāng, soup)</strong> and <strong>糖 (táng, sugar)</strong>, is one of the fastest ways to confuse a listener. Switch to
+      <strong>HSK 1–5</strong> above to drill single-character tones across thousands of words. Click any radical/stroke chip to see its 新华字典 card.
+    </p>
+    <div class="table-scroll">
+      <table class="glance">
+        <thead>
+          <tr><th>Hanzi</th><th>Pinyin</th><th>Tone</th><th>Meaning</th><th>Radical · strokes</th><th>Learner tip</th></tr>
+        </thead>
+        <tbody>
+          {
+            TONE_ITEMS.map((item) => (
+              <tr>
+                <td class="zh" lang="zh-CN">
+                  {item.hanzi} <Speak text={item.hanzi} />
+                </td>
+                <td>{item.pinyin}</td>
+                <td>Tone {item.tone}</td>
+                <td>{item.en}</td>
+                <td><CharFacts text={item.hanzi} /></td>
+                <td>{item.tip}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </Fragment>
+</GameLayout>
+
+<script>
+  interface ToneItem {
+    hanzi: string;
+    pinyin: string;
+    plain: string;
+    tone: number;
+    en: string;
+    tip: string;
+  }
+  interface HskWord {
+    h: string;
+    p: string;
+    n: string;
+    e: string;
+    f: number;
+  }
+
+  const app = document.getElementById('tone-app')!;
+  const curated: ToneItem[] = JSON.parse(app.dataset.items || '[]');
+  const numEl = document.getElementById('t-num')!;
+  const totalEl = document.getElementById('t-total')!;
+  const scoreEl = document.getElementById('t-score')!;
+  const streakEl = document.getElementById('t-streak')!;
+  const plainEl = document.getElementById('t-plain')!;
+  const enEl = document.getElementById('t-en')!;
+  const playBtn = document.getElementById('t-play') as HTMLButtonElement;
+  const noAudio = document.getElementById('t-no-audio')!;
+  const statusEl = document.getElementById('t-status')!;
+  const cardEl = document.getElementById('t-card')!;
+  const fb = document.getElementById('t-fb')!;
+  const nextBtn = document.getElementById('t-next') as HTMLButtonElement;
+  const banner = document.getElementById('t-banner')!;
+  const optBtns = [...app.querySelectorAll<HTMLButtonElement>('[data-tone]')];
+
+  const hskCache = new Map<string, ToneItem[]>();
+  let mode = 'pairs';
+  let round: ToneItem[] = [];
+  let idx = 0;
+  let score = 0;
+  let streak = 0;
+  let answered = false;
+  let roundToken = 0;
+
+  const shuffle = <T,>(arr: T[]) => {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+
+  async function loadPool(m: string): Promise<ToneItem[]> {
+    if (m === 'pairs') return curated;
+    if (hskCache.has(m)) return hskCache.get(m)!;
+    const res = await fetch(`/data/hsk/${m}.json`);
+    if (!res.ok) throw new Error(`Failed to load HSK ${m}`);
+    const words: HskWord[] = await res.json();
+    const items: ToneItem[] = [];
+    const seen = new Set<string>();
+    for (const w of words) {
+      if ([...w.h].length !== 1 || seen.has(w.h)) continue;
+      const match = w.n.trim().match(/^([a-züv]+)([1-4])$/i);
+      if (!match) continue;
+      seen.add(w.h);
+      items.push({
+        hanzi: w.h,
+        pinyin: w.p,
+        plain: match[1].replace(/v/g, 'ü').toLowerCase(),
+        tone: Number(match[2]),
+        en: w.e,
+        tip: '',
+      });
+    }
+    hskCache.set(m, items);
+    return items;
+  }
+
+  function speakCurrent() {
+    const item = round[idx];
+    if (!item) return;
+    noAudio.hidden = true;
+    (window as unknown as { speakChinese?: (t: string) => void }).speakChinese?.(item.hanzi);
+  }
+
+  function render() {
+    const item = round[idx];
+    answered = false;
+    numEl.textContent = String(idx + 1);
+    totalEl.textContent = String(round.length);
+    plainEl.textContent = item.plain;
+    enEl.textContent = `(${item.en})`;
+    fb.hidden = true;
+    nextBtn.hidden = true;
+    optBtns.forEach((b) => {
+      b.disabled = false;
+      b.classList.remove('is-right', 'is-wrong');
+    });
+  }
+
+  async function start() {
+    const token = ++roundToken;
+    banner.hidden = true;
+    cardEl.hidden = true;
+    statusEl.textContent = mode === 'pairs' ? 'Preparing round…' : `Loading HSK ${mode} characters…`;
+    statusEl.hidden = false;
+
+    let pool: ToneItem[];
+    try {
+      pool = await loadPool(mode);
+    } catch {
+      if (token !== roundToken) return;
+      statusEl.textContent = `Could not load HSK ${mode} words. Please try again.`;
+      return;
+    }
+    if (token !== roundToken) return;
+
+    round = shuffle(pool).slice(0, 10);
+    idx = score = streak = 0;
+    scoreEl.textContent = '0';
+    streakEl.textContent = '0';
+    statusEl.hidden = true;
+    cardEl.hidden = false;
+    render();
+  }
+
+  optBtns.forEach((b) => {
+    b.addEventListener('click', () => {
+      if (answered) return;
+      answered = true;
+      const item = round[idx];
+      const pick = Number(b.dataset.tone);
+      const ok = pick === item.tone;
+      if (ok) {
+        score++;
+        streak++;
+      } else {
+        streak = 0;
+      }
+      scoreEl.textContent = String(score);
+      streakEl.textContent = String(streak);
+      b.classList.add(ok ? 'is-right' : 'is-wrong');
+      optBtns[item.tone - 1].classList.add('is-right');
+      optBtns.forEach((x) => (x.disabled = true));
+      fb.classList.toggle('ok', ok);
+      fb.innerHTML = '';
+      const verdict = document.createElement('strong');
+      verdict.textContent = ok ? 'Correct! ' : 'Not quite. ';
+      fb.appendChild(verdict);
+      const charBtn = document.createElement('button');
+      charBtn.type = 'button';
+      charBtn.className = 'char-fact zh';
+      charBtn.dataset.hanzi = item.hanzi;
+      charBtn.setAttribute('aria-label', `Look up character ${item.hanzi}`);
+      charBtn.title = `Click for ${item.hanzi} definition`;
+      charBtn.textContent = item.hanzi;
+      fb.appendChild(charBtn);
+      fb.appendChild(document.createTextNode(` (${item.pinyin}) — ${item.en}.${item.tip ? ' ' + item.tip : ' Click the character for its 新华字典 card.'}`));
+      fb.hidden = false;
+      nextBtn.textContent = idx < round.length - 1 ? 'Next word →' : 'See final score';
+      nextBtn.hidden = false;
+    });
+  });
+
+  nextBtn.addEventListener('click', () => {
+    if (idx < round.length - 1) {
+      idx++;
+      render();
+      speakCurrent();
+    } else {
+      cardEl.hidden = true;
+      banner.textContent = `Finished! You scored ${score} / ${round.length}. Click Restart for a fresh set.`;
+      banner.hidden = false;
+    }
+  });
+
+  app.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => {
+    b.addEventListener('click', () => {
+      app.querySelectorAll('[data-mode]').forEach((x) => x.classList.remove('is-active'));
+      b.classList.add('is-active');
+      mode = b.dataset.mode || 'pairs';
+      start();
+    });
+  });
+
+  playBtn.addEventListener('click', speakCurrent);
+  document.getElementById('t-restart')!.addEventListener('click', start);
+  start();
+</script>

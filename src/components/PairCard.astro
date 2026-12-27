@@ -1,0 +1,17 @@
+---
+import type { Pair } from '../lib/pairs';
+import { searchText } from '../lib/pairs';
+import { CATEGORIES } from '../site.config';
+interface Props {
+  pair: Pair;
+}
+const { pair } = Astro.props;
+const d = pair.data;
+---
+
+<a class="card" href={`/compare/${pair.id}/`} data-search={searchText(pair)}>
+  <span class="card-title zh" lang="zh-CN">{d.words.map((w) => w.hanzi).join(' / ')}</span>
+  <span class="card-py">{d.words.map((w) => w.pinyin).join(' / ')}</span>
+  <span class="card-gloss">{d.words.map((w) => w.gloss).join(' · ')}</span>
+  <span class="card-meta"><span class="tag">HSK {d.hsk}</span><span class="tag tag-soft">{CATEGORIES[d.category].short}</span></span>
+</a>

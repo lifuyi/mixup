@@ -1,0 +1,353 @@
+---
+import GameLayout from '../../layouts/GameLayout.astro';
+import Speak from '../../components/Speak.astro';
+import CharFacts from '../../components/CharFacts.astro';
+import { WORDLE_WORDS } from '../../data/vocab';
+---
+
+<GameLayout
+  slug="hanzi-guess"
+  title="Hanzi Guess (Chinese Wordle)"
+  seoTitle="Hanzi Guess (HSK 1–5): Free Chinese Wordle Game (No Keyboard Needed)"
+  description="Guess a 2-character Chinese word in 5 tries with Wordle-style color clues across our Starter set or HSK 1–5 vocabulary. No Chinese input method required."
+  zhName="中文猜字"
+  level="HSK 1–5"
+  skill="Character recognition"
+>
+  <div slot="game" id="wordle-app" data-words={JSON.stringify(WORDLE_WORDS)}>
+    <div class="game-bar">
+      <div class="seg" role="group" aria-label="Word set">
+        <button type="button" class="seg-btn is-active" data-mode="starter">Starter</button>
+        <button type="button" class="seg-btn" data-mode="1">HSK 1</button>
+        <button type="button" class="seg-btn" data-mode="2">HSK 2</button>
+        <button type="button" class="seg-btn" data-mode="3">HSK 3</button>
+        <button type="button" class="seg-btn" data-mode="4">HSK 4</button>
+        <button type="button" class="seg-btn" data-mode="5">HSK 5</button>
+      </div>
+      <div class="game-stats">
+        <span>Puzzle: <strong id="w-num">1</strong>/<span id="w-total">{WORDLE_WORDS.length}</span></span>
+        <span>Tries: <strong id="w-tries">0</strong>/5</span>
+        <span>Solved: <strong id="w-solved">0</strong></span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn-secondary" id="w-hint-btn">Show hint</button>
+        <button type="button" class="btn-secondary" id="w-next">Next word</button>
+      </div>
+    </div>
+
+    <p class="muted" id="w-status" hidden style="text-align:center;margin:12px 0"></p>
+
+    <div class="tone-card" id="w-card">
+      <p class="muted" id="w-clue" style="margin-top:0">Pick 2 characters to guess the HSK word.</p>
+      <div class="wordle-rows" id="w-grid" aria-live="polite"></div>
+      <div class="wordle-actions">
+        <button type="button" class="btn-secondary" id="w-back">⌫ Back</button>
+        <button type="button" class="btn-primary" id="w-submit" disabled>Submit guess</button>
+      </div>
+      <div class="wordle-keys zh" id="w-keys" lang="zh-CN"></div>
+      <div class="quiz-feedback" id="w-fb" hidden aria-live="polite"></div>
+    </div>
+  </div>
+
+  <Fragment slot="guide">
+    <h2>How to play Hanzi Guess</h2>
+    <p>
+      Most Chinese Wordle games require a Chinese input method (IME), which blocks beginners. Here, you simply tap characters from the 12-tile bank to
+      build a 2-character Mandarin word. After each guess, the tiles change color:
+    </p>
+    <ul>
+      <li><strong>Green</strong> — Right character in the right spot.</li>
+      <li><strong>Yellow</strong> — Character is in the word, but in the other position.</li>
+      <li><strong>Gray</strong> — Character is not in today’s target word.</li>
+    </ul>
+    <p>
+      Switch to <strong>HSK 1–5</strong> above to pull puzzles from thousands of two-character words. When a puzzle ends, click either character to open
+      its 新华字典 definition card.
+    </p>
+
+    <h2>Starter puzzle set</h2>
+    <p>These 10 high-frequency words make up the Starter set. Click any radical/stroke chip to inspect a character:</p>
+    <div class="table-scroll">
+      <table class="glance">
+        <thead>
+          <tr><th>Word</th><th>Pinyin</th><th>English</th><th>Radical · strokes</th><th>Level</th></tr>
+        </thead>
+        <tbody>
+          {
+            WORDLE_WORDS.map((w) => (
+              <tr>
+                <td class="zh" lang="zh-CN">
+                  {w.word} <Speak text={w.word} />
+                </td>
+                <td>{w.pinyin}</td>
+                <td>{w.en}</td>
+                <td><CharFacts text={w.word} /></td>
+                <td>HSK {w.hsk}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </Fragment>
+</GameLayout>
+
+<script>
+  interface WordleItem {
+    word: string;
+    chars: [string, string];
+    pinyin: string;
+    en: string;
+    hint: string;
+    hsk: number;
+    pool: string[];
+  }
+  interface HskWord {
+    h: string;
+    p: string;
+    n: string;
+    e: string;
+    f: number;
+  }
+
+  const app = document.getElementById('wordle-app')!;
+  const starter: WordleItem[] = JSON.parse(app.dataset.words || '[]');
+  const numEl = document.getElementById('w-num')!;
+  const totalEl = document.getElementById('w-total')!;
+  const triesEl = document.getElementById('w-tries')!;
+  const solvedEl = document.getElementById('w-solved')!;
+  const clueEl = document.getElementById('w-clue')!;
+  const statusEl = document.getElementById('w-status')!;
+  const cardEl = document.getElementById('w-card')!;
+  const gridEl = document.getElementById('w-grid')!;
+  const keysEl = document.getElementById('w-keys')!;
+  const fb = document.getElementById('w-fb')!;
+  const backBtn = document.getElementById('w-back') as HTMLButtonElement;
+  const submitBtn = document.getElementById('w-submit') as HTMLButtonElement;
+  const hintBtn = document.getElementById('w-hint-btn') as HTMLButtonElement;
+
+  const MAX_TRIES = 5;
+  const hskCache = new Map<string, HskWord[]>();
+  let mode = 'starter';
+  let order: WordleItem[] = [];
+  let idx = 0;
+  let solved = 0;
+  let guesses: string[][] = [];
+  let current: string[] = [];
+  let done = false;
+  let keyStates: Record<string, string> = {};
+  let loadToken = 0;
+
+  const shuffle = <T,>(arr: T[]) => {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+
+  async function loadHsk(lv: string): Promise<HskWord[]> {
+    if (hskCache.has(lv)) return hskCache.get(lv)!;
+    const res = await fetch(`/data/hsk/${lv}.json`);
+    if (!res.ok) throw new Error(`Failed to load HSK ${lv}`);
+    const data: HskWord[] = await res.json();
+    hskCache.set(lv, data);
+    return data;
+  }
+
+  function buildHskPuzzles(words: HskWord[], lv: number): WordleItem[] {
+    const twoChar = words.filter((w) => {
+      const cs = [...w.h];
+      return cs.length === 2 && cs[0] !== cs[1];
+    });
+    const allChars = [...new Set(twoChar.flatMap((w) => [...w.h]))];
+    return shuffle(twoChar)
+      .slice(0, 30)
+      .map((w) => {
+        const cs = [...w.h] as [string, string];
+        const distractors = shuffle(allChars.filter((c) => c !== cs[0] && c !== cs[1])).slice(0, 10);
+        return {
+          word: w.h,
+          chars: cs,
+          pinyin: w.p,
+          en: w.e,
+          hint: w.e,
+          hsk: lv,
+          pool: shuffle([...cs, ...distractors]),
+        };
+      });
+  }
+
+  function renderGrid() {
+    gridEl.innerHTML = '';
+    const item = order[idx];
+    if (!item) return;
+    for (let r = 0; r < MAX_TRIES; r++) {
+      const row = document.createElement('div');
+      row.className = 'wordle-row';
+      const g = guesses[r];
+      for (let c = 0; c < 2; c++) {
+        const cell = document.createElement('span');
+        cell.className = 'wordle-cell zh';
+        if (g) {
+          cell.textContent = g[c];
+          const state = g[c] === item.chars[c] ? 'is-green' : item.chars.includes(g[c]) ? 'is-yellow' : 'is-gray';
+          cell.classList.add(state);
+        } else if (r === guesses.length && current[c]) {
+          cell.textContent = current[c];
+          cell.classList.add('is-filled');
+        }
+        row.appendChild(cell);
+      }
+      gridEl.appendChild(row);
+    }
+    submitBtn.disabled = done || current.length < 2;
+    backBtn.disabled = done || current.length === 0;
+  }
+
+  function renderKeys() {
+    const item = order[idx];
+    keysEl.innerHTML = '';
+    if (!item) return;
+    item.pool.forEach((ch) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `wordle-key ${keyStates[ch] || ''}`;
+      b.textContent = ch;
+      b.disabled = done;
+      b.addEventListener('click', () => {
+        if (done || current.length >= 2) return;
+        current.push(ch);
+        renderGrid();
+      });
+      keysEl.appendChild(b);
+    });
+  }
+
+  function loadPuzzle() {
+    const item = order[idx];
+    if (!item) return;
+    guesses = [];
+    current = [];
+    done = false;
+    keyStates = {};
+    numEl.textContent = String(idx + 1);
+    totalEl.textContent = String(order.length);
+    triesEl.textContent = '0';
+    clueEl.textContent = `HSK ${item.hsk} · Pick 2 characters to guess the word.`;
+    fb.hidden = true;
+    hintBtn.disabled = false;
+    renderGrid();
+    renderKeys();
+  }
+
+  async function initMode(m: string) {
+    const token = ++loadToken;
+    mode = m;
+    if (m === 'starter') {
+      order = shuffle(starter);
+      idx = 0;
+      statusEl.hidden = true;
+      cardEl.hidden = false;
+      loadPuzzle();
+      return;
+    }
+
+    cardEl.hidden = true;
+    statusEl.textContent = `Loading HSK ${m} words…`;
+    statusEl.hidden = false;
+    try {
+      const words = await loadHsk(m);
+      if (token !== loadToken) return;
+      order = buildHskPuzzles(words, Number(m));
+      idx = 0;
+      statusEl.hidden = true;
+      cardEl.hidden = false;
+      loadPuzzle();
+    } catch {
+      if (token !== loadToken) return;
+      statusEl.textContent = `Could not load HSK ${m} vocabulary. Please try again.`;
+    }
+  }
+
+  submitBtn.addEventListener('click', () => {
+    if (done || current.length < 2) return;
+    const item = order[idx];
+    const g = [...current];
+    guesses.push(g);
+    current = [];
+    triesEl.textContent = String(guesses.length);
+
+    g.forEach((ch, i) => {
+      const nextState = ch === item.chars[i] ? 'is-green' : item.chars.includes(ch) ? 'is-yellow' : 'is-gray';
+      if (keyStates[ch] !== 'is-green') keyStates[ch] = nextState;
+    });
+
+    const won = g[0] === item.chars[0] && g[1] === item.chars[1];
+    if (won || guesses.length >= MAX_TRIES) {
+      done = true;
+      if (won) {
+        solved++;
+        solvedEl.textContent = String(solved);
+      }
+      fb.classList.toggle('ok', won);
+      fb.innerHTML = '';
+      const verdict = document.createElement('strong');
+      verdict.textContent = won ? 'Solved! ' : 'Out of tries. ';
+      fb.appendChild(verdict);
+      fb.appendChild(document.createTextNode('The word is '));
+      item.chars.forEach((ch) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'char-fact zh';
+        b.dataset.hanzi = ch;
+        b.setAttribute('aria-label', `Look up character ${ch}`);
+        b.textContent = ch;
+        fb.appendChild(b);
+      });
+      const sp = document.createElement('button');
+      sp.type = 'button';
+      sp.className = 'speak';
+      sp.dataset.speak = item.word;
+      sp.setAttribute('aria-label', `Play pronunciation: ${item.word}`);
+      sp.title = 'Listen';
+      sp.innerHTML =
+        '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M3 10v4h4l5 4V6L7 10H3zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"></path></svg>';
+      fb.appendChild(document.createTextNode(' '));
+      fb.appendChild(sp);
+      fb.appendChild(document.createTextNode(` (${item.pinyin}) — ${item.en}. Click either character for its 新华字典 card.`));
+      fb.hidden = false;
+    }
+    renderGrid();
+    renderKeys();
+  });
+
+  backBtn.addEventListener('click', () => {
+    current.pop();
+    renderGrid();
+  });
+
+  hintBtn.addEventListener('click', () => {
+    const item = order[idx];
+    if (!item) return;
+    clueEl.textContent = `Hint (HSK ${item.hsk}): ${item.hint}`;
+    hintBtn.disabled = true;
+  });
+
+  app.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => {
+    b.addEventListener('click', () => {
+      app.querySelectorAll('[data-mode]').forEach((x) => x.classList.remove('is-active'));
+      b.classList.add('is-active');
+      initMode(b.dataset.mode || 'starter');
+    });
+  });
+
+  document.getElementById('w-next')!.addEventListener('click', () => {
+    if (!order.length) return;
+    idx = (idx + 1) % order.length;
+    loadPuzzle();
+  });
+
+  initMode('starter');
+</script>

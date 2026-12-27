@@ -1,0 +1,16 @@
+---
+import Page from '../layouts/Page.astro';
+import { SITE } from '../site.config';
+---
+
+<Page title="Contact" description={`Contact ${SITE.name}: report a mistake, suggest a word pair or ask a question.`}>
+  <p>We read every message. The best way to reach us is by email:</p>
+  <p><a href={`mailto:${SITE.email}`}><strong>{SITE.email}</strong></a></p>
+
+  <h2>Helpful things to include</h2>
+  <ul>
+    <li><strong>Reporting an error:</strong> the page link and the sentence you think is wrong.</li>
+    <li><strong>Suggesting a pair:</strong> the words you confuse, and an example sentence where you weren’t sure which to use.</li>
+  </ul>
+  <p>We usually reply within a few days.</p>
+</Page>

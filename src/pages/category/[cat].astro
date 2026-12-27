@@ -1,0 +1,36 @@
+---
+import Base from '../../layouts/Base.astro';
+import PairCard from '../../components/PairCard.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { getPairs, type Pair } from '../../lib/pairs';
+import { breadcrumbLd } from '../../lib/seo';
+import { CATEGORIES, type CategoryKey } from '../../site.config';
+
+// Only categories that have content get a page (no empty pages).
+export async function getStaticPaths() {
+  const pairs = await getPairs();
+  return (Object.keys(CATEGORIES) as CategoryKey[])
+    .map((key) => ({ key, items: pairs.filter((p) => p.data.category === key) }))
+    .filter((c) => c.items.length > 0)
+    .map((c) => ({ params: { cat: c.key }, props: { key: c.key, items: c.items } }));
+}
+
+interface Props {
+  key: CategoryKey;
+  items: Pair[];
+}
+const { key, items } = Astro.props;
+const cat = CATEGORIES[key];
+const crumbs = [
+  { name: 'Home', href: '/' },
+  { name: 'Categories', href: '/category/' },
+  { name: cat.short, href: `/category/${key}/` },
+];
+---
+
+<Base title={`${cat.name}: Confusing Chinese Words`} description={cat.description} jsonLd={breadcrumbLd(crumbs)}>
+  <Breadcrumbs items={crumbs} />
+  <h1>{cat.name}</h1>
+  <p class="lead">{cat.description}</p>
+  <div class="cards">{items.map((p) => <PairCard pair={p} />)}</div>
+</Base>

@@ -1,0 +1,144 @@
+---
+import { SITE } from '../site.config';
+import CharModal from '../components/CharModal.astro';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  ogType?: 'website' | 'article';
+  noindex?: boolean;
+}
+
+const { title, description, jsonLd, ogType = 'website', noindex = false } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const fullTitle = Astro.url.pathname === '/' ? title : `${title} | ${SITE.name}`;
+const ldList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+
+    {SITE.googleSiteVerification && <meta name="google-site-verification" content={SITE.googleSiteVerification} />}
+    {ldList.map((ld) => <script type="application/ld+json" set:html={JSON.stringify(ld)} />)}
+    {
+      SITE.adsenseClient && (
+        <script
+          is:inline
+          async
+          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${SITE.adsenseClient}`}
+          crossorigin="anonymous"
+        />
+      )
+    }
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="logo" href="/"><span class="logo-mark" aria-hidden="true">混</span>{SITE.name}</a>
+        <nav aria-label="Main">
+          <a href="/games/">Games</a>
+          <a href="/#all-pairs">Confusable words</a>
+          <a href="/category/">Categories</a>
+          <a href="/level/">HSK levels</a>
+          <a href="/about/">About</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="wrap">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <p><strong>{SITE.name}</strong> — {SITE.tagline}</p>
+        <nav aria-label="Footer">
+          <a href="/about/">About</a>
+          <a href="/methodology/">How we write</a>
+          <a href="/contact/">Contact</a>
+          <a href="/privacy/">Privacy</a>
+          <a href="/terms/">Terms</a>
+        </nav>
+        <p class="muted">© {new Date().getFullYear()} {SITE.name}. Original explanations and examples.</p>
+      </div>
+    </footer>
+
+    <CharModal />
+
+    <script is:inline>
+      // Play pre-generated Mandarin .m4a audio first (loaded lazily once via /audio/index.json); fall back to browser Web Speech API.
+      let activeAudio = null;
+      let audioIndexPromise = null;
+      function getAudioIndex() {
+        if (!audioIndexPromise) {
+          audioIndexPromise = fetch('/audio/index.json')
+            .then((r) => (r.ok ? r.json() : {}))
+            .catch(() => ({}));
+        }
+        return audioIndexPromise;
+      }
+
+      function fallbackSynth(text) {
+        const synth = window.speechSynthesis;
+        if (!synth || !text) return false;
+        synth.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        const voices = synth.getVoices();
+        const voice =
+          voices.find((v) => v.lang.toLowerCase().replace('_', '-') === 'zh-cn') ||
+          voices.find((v) => v.lang.toLowerCase().startsWith('zh'));
+        if (voice) u.voice = voice;
+        u.lang = 'zh-CN';
+        u.rate = 0.85;
+        synth.speak(u);
+        return true;
+      }
+
+      window.speakChinese = async function (text, explicitUrl) {
+        const clean = (text || '').replace(/_+/g, '').trim();
+        if (!clean) return;
+        let url = explicitUrl;
+        if (!url) {
+          const idx = await getAudioIndex();
+          url = idx[clean];
+        }
+        if (activeAudio) {
+          activeAudio.pause();
+          activeAudio = null;
+        }
+        if (url) {
+          const a = new Audio(url);
+          activeAudio = a;
+          a.play().catch(() => fallbackSynth(clean));
+          return;
+        }
+        fallbackSynth(clean);
+      };
+
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest && e.target.closest('[data-speak]');
+        if (!btn) return;
+        window.speakChinese(btn.dataset.speak, btn.dataset.audio);
+      });
+    </script>
+  </body>
+</html>
