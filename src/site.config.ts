@@ -1,15 +1,14 @@
 // Central site settings. Change these before launch.
 export const SITE = {
-  name: 'MixUp Chinese',
-  // TODO: replace with your real domain once registered (no trailing slash).
-  url: 'https://www.mixupchinese.com',
-  tagline: 'Chinese learning games & confusable words explained in English.',
+  name: 'Chinida',
+  url: 'https://chinida.com',
+  tagline: 'Confusable Chinese words & character learning games in English.',
   description:
     'Play six free HSK 1–5 Chinese learning games (Hanzi Match, Tone Challenge, Idiom Fill, Idiom Chain, Hanzi Guess, HSK Sprint) with clickable character definitions, plus clear English guides to confusable Chinese words.',
   // TODO: your real name or pen name; shown as article author.
-  author: 'MixUp Chinese Editor',
-  // TODO: a real inbox you check.
-  email: 'hello@mixupchinese.com',
+  author: 'Chinida Editor',
+  // TODO: a real inbox you check (e.g. Cloudflare Email Routing -> your personal email).
+  email: 'hello@chinida.com',
   // Fill after AdSense approval, e.g. 'ca-pub-1234567890123456'. Empty = no ad code is loaded.
   adsenseClient: '',
   // Optional: Google Search Console HTML-tag verification code.

@@ -1,4 +1,4 @@
-# MixUp Chinese（暂定名）
+# Chinida (`chinida.com`)
 
 面向全球中文学习者的「**中文学习小游戏 + 易混词详解**」静态网站（英文界面）。Astro + Markdown + 纯浏览器端小游戏，零服务器成本。
 
